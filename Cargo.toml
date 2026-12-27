@@ -1,0 +1,38 @@
+[package]
+name = "gh-scout"
+version = "0.1.0"
+edition = "2021"
+description = "面向自然语言需求的 GitHub 高质量开源方案搜索工具"
+license = "MIT"
+
+[lib]
+name = "gh_scout"
+path = "src/lib.rs"
+
+[[bin]]
+name = "gh-scout"
+path = "src/main.rs"
+
+[dependencies]
+async-trait = "0.1"
+chrono = { version = "0.4", features = ["clock", "serde"] }
+clap = { version = "4.5", features = ["derive"] }
+comfy-table = "7.1"
+regex = "1"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+serde_yaml = "0.9"
+terminal_size = "0.4"
+thiserror = "1"
+tokio = { version = "1", features = ["macros", "rt-multi-thread", "time", "net", "io-util", "io-std", "sync"] }
+toml = "0.8"
+
+[target.'cfg(windows)'.dependencies]
+reqwest = { version = "0.12", default-features = false, features = ["json", "native-tls"] }
+
+[target.'cfg(not(windows))'.dependencies]
+reqwest = { version = "0.12", default-features = false, features = ["json", "rustls-tls"] }
+
+[dev-dependencies]
+tempfile = "3"
+wiremock = "0.6"

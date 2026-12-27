@@ -1,0 +1,13 @@
+# 自定义规则会与内置词典合并，且优先参与查询构造。
+terms:
+  - triggers: ["逻辑分析仪", "逻辑分析工具"]
+    english: ["logic analyzer", "logic analysis"]
+    aliases: ["sigrok", "protocol decoder"]
+    topics: ["logic-analyzer", "sigrok"]
+    domain: "test and measurement"
+    feature: "digital signal decoding"
+  - triggers: ["RISC-V", "risc-v"]
+    english: ["RISC-V", "RISC-V core"]
+    aliases: ["RV32", "RV64"]
+    topics: ["risc-v"]
+    domain: "processor architecture"

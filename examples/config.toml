@@ -1,0 +1,56 @@
+# gh-scout 配置示例。不要在此文件写入 GitHub Token 或 AI API Key。
+# 使用方式：gh-scout "需求" --config examples/config.toml
+#           gh-scout --gui --config examples/config.toml
+# 在 MCP stdio 客户端 args 中可写 ["--mcp-stdio", "--config", "C:/path/to/config.toml"]
+dictionary_path = "dictionary.yaml"
+
+[search]
+max_queries = 6
+timeout_seconds = 20
+max_retries = 2
+# per_query_limit = 30
+
+[guard]
+# 防限流、缓存与 AI/MCP 调用安全护栏（GUI 与 MCP 可在运行中调整，CLI 读取此处作为初始值）
+min_interval_ms = 1200             # 任意两次真实 GitHub HTTP 请求最小间隔（毫秒）
+cache_ttl_seconds = 600            # 缓存有效期（秒），同时作用于内存缓存与跨进程磁盘搜索缓存，0 关闭缓存
+max_requests_per_search = 12       # 单次搜索最大真实 API 请求预算，超出主动停止并标 partial
+rate_limit_cooldown_seconds = 120  # 触发 403/429 限流后的本地熔断冷却秒数（1-3600）
+ai_cooldown_seconds = 300          # AI 扩展接口失败后的冷却秒数（1-86400），期间走离线词典
+mcp_max_limit = 20                 # MCP 单次工具调用最大返回条数（1-100）
+mcp_max_queries = 4                # MCP 单次工具调用最大扩展查询组数（3-8）
+mcp_min_interval_ms = 4000         # MCP 相邻两次工具调用最小间隔（毫秒）
+disk_cache_enabled = true          # 启用跨进程磁盘搜索缓存（CLI/GUI/MCP 之间复用 TTL 内结果，省 Search 配额）
+disk_cache_max_entries = 200       # 磁盘缓存文件数上限（5-5000），超限自动淘汰最旧文件
+# disk_cache_dir = "D:/gh-scout-cache"  # 可选：自定义缓存根目录（默认 %LOCALAPPDATA%\gh-scout；改到 D 盘可减轻 C 盘压力）
+
+[ai]
+enabled = false
+base_url = "https://api.openai.com/v1"
+model = "gpt-4o-mini"
+api_key_env = "OPENAI_API_KEY"
+timeout_seconds = 30
+
+[ranking]
+name_match = 12.0
+description_match = 6.0
+topic_match = 8.0
+readme_match = 4.0
+query_coverage = 10.0
+stars = 4.0
+forks = 2.0
+pushed_recent = 6.0
+updated_recent = 3.0
+license = 2.0
+topics_present = 2.0
+readme_evidence = 2.0
+language_match = 8.0
+target_type_match = 10.0
+target_type_mismatch_penalty = 12.0
+semantic_similarity = 12.0         # 本地 TF-IDF 余弦词袋相似度权重（score.semantic）
+readme_deep_match = 3.0            # README 正文精排每个命中核心术语的基础加分（乘以查询相关性系数）
+domain_conflict_penalty = 24.0
+specific_phrase_bonus = 5.0
+precision_combo_match = 10.0
+archived_penalty = 12.0
+fork_penalty = 4.0

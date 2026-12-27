@@ -1,0 +1,5 @@
+/target
+/gh-scout.exe
+**/*.rs.bk
+.env
+*.log

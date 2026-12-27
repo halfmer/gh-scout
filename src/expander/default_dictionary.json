@@ -1,0 +1,487 @@
+{
+  "terms": [
+    {
+      "triggers": ["串口调试", "串口助手", "串口工具"],
+      "english": ["serial port monitor", "serial debug tool"],
+      "aliases": ["serial terminal", "serial monitor", "UART debugger", "serial console"],
+      "topics": ["serial", "uart"],
+      "domain": "embedded debugging",
+      "feature": "serial port debugging"
+    },
+    {
+      "triggers": ["串口", "串行端口", "UART"],
+      "english": ["serial port", "UART"],
+      "aliases": ["serial communication", "RS232", "RS485"],
+      "topics": ["serial", "uart"],
+      "domain": "serial communication",
+      "feature": "serial communication"
+    },
+    {
+      "triggers": ["FPGA", "现场可编程门阵列"],
+      "english": ["FPGA", "HDL"],
+      "aliases": ["RTL", "programmable logic"],
+      "topics": ["fpga", "hdl"],
+      "domain": "digital hardware"
+    },
+    {
+      "triggers": ["图像处理", "影像处理"],
+      "english": ["image processing", "image pipeline"],
+      "aliases": ["digital image processing", "image filtering"],
+      "topics": ["image-processing"],
+      "domain": "image processing"
+    },
+    {
+      "triggers": ["计算机视觉", "机器视觉"],
+      "english": ["computer vision", "machine vision"],
+      "aliases": ["vision pipeline", "OpenCV"],
+      "topics": ["computer-vision"],
+      "domain": "computer vision"
+    },
+    {
+      "triggers": ["大语言模型", "大型语言模型", "LLM"],
+      "english": ["large language model", "LLM"],
+      "aliases": ["language model", "transformer inference"],
+      "topics": ["llm", "large-language-models"],
+      "domain": "language models"
+    },
+    {
+      "triggers": ["本地运行", "本地部署", "本地推理", "离线运行"],
+      "english": ["local inference", "self-hosted"],
+      "aliases": ["on-device", "offline inference", "local runtime"],
+      "topics": ["self-hosted", "local-ai"],
+      "feature": "local deployment"
+    },
+    {
+      "triggers": ["模型推理", "推理引擎"],
+      "english": ["model inference", "inference engine"],
+      "aliases": ["model runtime", "model serving"],
+      "topics": ["inference"],
+      "feature": "model inference"
+    },
+    {
+      "triggers": ["日志分析", "日志查看", "日志检索"],
+      "english": ["log analysis", "log analyzer"],
+      "aliases": ["log viewer", "log search", "log parser"],
+      "topics": ["logging", "log-analysis"],
+      "domain": "observability",
+      "feature": "log analysis"
+    },
+    {
+      "triggers": ["跨平台", "多平台"],
+      "english": ["cross-platform", "multiplatform"],
+      "aliases": ["portable", "Windows Linux macOS"],
+      "platforms": ["Windows", "Linux", "macOS"],
+      "feature": "cross-platform support"
+    },
+    {
+      "triggers": ["命令行", "控制台工具"],
+      "english": ["command line", "CLI"],
+      "aliases": ["terminal tool", "console application"],
+      "topics": ["cli", "command-line"],
+      "feature": "command-line interface"
+    },
+    {
+      "triggers": ["桌面应用", "桌面工具", "图形界面"],
+      "english": ["desktop application", "GUI"],
+      "aliases": ["desktop tool", "graphical interface"],
+      "topics": ["desktop", "gui"],
+      "platforms": ["desktop"]
+    },
+    {
+      "triggers": ["调试工具", "调试器"],
+      "english": ["debugging tool", "debugger"],
+      "aliases": ["diagnostic tool", "debug utility"],
+      "topics": ["debugging"],
+      "feature": "debugging"
+    },
+    {
+      "triggers": ["示波器"],
+      "english": ["oscilloscope", "digital oscilloscope"],
+      "aliases": ["waveform viewer", "scope"],
+      "topics": ["oscilloscope"],
+      "domain": "test and measurement"
+    },
+    {
+      "triggers": ["逻辑分析仪"],
+      "english": ["logic analyzer", "logic analysis"],
+      "aliases": ["protocol decoder", "sigrok"],
+      "topics": ["logic-analyzer"],
+      "domain": "test and measurement"
+    },
+    {
+      "triggers": ["数据采集"],
+      "english": ["data acquisition", "DAQ"],
+      "aliases": ["sensor acquisition", "measurement acquisition"],
+      "topics": ["data-acquisition"],
+      "domain": "data acquisition"
+    },
+    {
+      "triggers": ["信号处理"],
+      "english": ["signal processing", "DSP"],
+      "aliases": ["digital signal processing", "filtering"],
+      "topics": ["signal-processing", "dsp"],
+      "domain": "signal processing"
+    },
+    {
+      "triggers": ["网络协议", "协议解析"],
+      "english": ["network protocol", "protocol parser"],
+      "aliases": ["packet parser", "protocol analyzer"],
+      "topics": ["network-protocol"],
+      "domain": "networking"
+    },
+    {
+      "triggers": ["嵌入式", "单片机", "MCU"],
+      "english": ["embedded", "microcontroller"],
+      "aliases": ["MCU", "bare-metal"],
+      "topics": ["embedded", "microcontroller"],
+      "domain": "embedded systems"
+    },
+    {
+      "triggers": ["固件"],
+      "english": ["firmware", "embedded firmware"],
+      "aliases": ["device firmware"],
+      "topics": ["firmware"],
+      "domain": "embedded systems"
+    },
+    {
+      "triggers": ["模拟器", "仿真器"],
+      "english": ["emulator", "simulator"],
+      "aliases": ["emulation", "simulation"],
+      "topics": ["emulator", "simulation"],
+      "feature": "simulation"
+    },
+    {
+      "triggers": ["编译器"],
+      "english": ["compiler", "compiler toolchain"],
+      "aliases": ["code generator", "compiler frontend"],
+      "topics": ["compiler"],
+      "domain": "programming languages"
+    },
+    {
+      "triggers": ["数据库"],
+      "english": ["database", "database engine"],
+      "aliases": ["DBMS", "data store"],
+      "topics": ["database"],
+      "domain": "data storage"
+    },
+    {
+      "triggers": ["音频处理", "音频分析"],
+      "english": ["audio processing", "audio analysis"],
+      "aliases": ["digital audio", "audio DSP"],
+      "topics": ["audio", "audio-processing"],
+      "domain": "audio"
+    },
+    {
+      "triggers": ["视频处理", "视频分析"],
+      "english": ["video processing", "video analysis"],
+      "aliases": ["video pipeline", "video codec"],
+      "topics": ["video", "video-processing"],
+      "domain": "video"
+    },
+    {
+      "triggers": ["机器学习"],
+      "english": ["machine learning", "ML"],
+      "aliases": ["statistical learning"],
+      "topics": ["machine-learning"],
+      "domain": "machine learning"
+    },
+    {
+      "triggers": ["深度学习", "神经网络"],
+      "english": ["deep learning", "neural network"],
+      "aliases": ["DNN", "neural network inference"],
+      "topics": ["deep-learning", "neural-network"],
+      "domain": "deep learning"
+    },
+    {
+      "triggers": ["机器人", "ROS"],
+      "english": ["robotics", "robot operating system"],
+      "aliases": ["ROS", "robot control"],
+      "topics": ["robotics", "ros"],
+      "domain": "robotics"
+    },
+    {
+      "triggers": ["路径规划", "运动规划"],
+      "english": ["path planning", "motion planning"],
+      "aliases": ["route planning", "trajectory planning"],
+      "topics": ["path-planning", "motion-planning"],
+      "feature": "path planning"
+    },
+    {
+      "triggers": ["量化交易", "量化分析"],
+      "english": ["algorithmic trading", "quantitative trading"],
+      "aliases": ["quant trading", "backtesting"],
+      "topics": ["algorithmic-trading", "quantitative-finance"],
+      "domain": "quantitative finance"
+    },
+    {
+      "triggers": ["Web框架", "Web 框架", "网页框架"],
+      "english": ["web framework", "web server framework"],
+      "aliases": ["HTTP framework", "web application framework"],
+      "topics": ["web-framework"],
+      "domain": "web development"
+    },
+    {
+      "triggers": ["文件管理", "文件浏览"],
+      "english": ["file manager", "file browser"],
+      "aliases": ["dual-pane file manager", "file explorer"],
+      "topics": ["file-manager"],
+      "feature": "file management"
+    },
+    {
+      "triggers": ["密码管理", "密码库"],
+      "english": ["password manager", "password vault"],
+      "aliases": ["credential manager", "secrets manager"],
+      "topics": ["password-manager"],
+      "feature": "password management"
+    },
+    {
+      "triggers": ["笔记软件", "笔记工具", "知识库"],
+      "english": ["note taking", "knowledge base"],
+      "aliases": ["personal knowledge management", "notes"],
+      "topics": ["note-taking", "knowledge-base"],
+      "feature": "note taking"
+    },
+    {
+      "triggers": ["高性能", "低延迟"],
+      "english": ["high performance", "low latency"],
+      "aliases": ["fast", "optimized"],
+      "feature": "high performance"
+    },
+    {
+      "triggers": ["轻量级", "轻量"],
+      "english": ["lightweight", "minimal"],
+      "aliases": ["small footprint", "low resource"],
+      "feature": "lightweight"
+    },
+    {
+      "triggers": ["实时"],
+      "english": ["real-time", "realtime"],
+      "aliases": ["low-latency streaming"],
+      "feature": "real-time processing"
+    },
+    {
+      "triggers": ["RISC-V", "RISC V", "riscv"],
+      "english": ["RISC-V", "riscv"],
+      "aliases": ["riscv64", "risc-v processor"],
+      "topics": ["risc-v", "riscv"],
+      "domain": "computer architecture"
+    },
+    {
+      "triggers": ["RISC-V 仿真", "RISC-V 模拟器"],
+      "english": ["RISC-V simulator", "RISC-V emulator"],
+      "aliases": ["riscv emulator"],
+      "topics": ["riscv", "emulator"],
+      "domain": "hardware simulation"
+    },
+    {
+      "triggers": ["Verilog"],
+      "english": ["Verilog", "Verilog HDL"],
+      "aliases": ["RTL design", "HDL"],
+      "topics": ["verilog"],
+      "feature": "Verilog RTL design"
+    },
+    {
+      "triggers": ["SystemVerilog", "System Verilog", "SV语言"],
+      "english": ["SystemVerilog", "SV RTL"],
+      "aliases": ["SystemVerilog RTL", "SystemVerilog design"],
+      "topics": ["systemverilog"],
+      "feature": "SystemVerilog design"
+    },
+    {
+      "triggers": ["VHDL"],
+      "english": ["VHDL"],
+      "aliases": ["VHDL RTL", "VHDL HDL"],
+      "topics": ["vhdl"],
+      "feature": "VHDL RTL design"
+    },
+    {
+      "triggers": ["高层次综合", "HLS"],
+      "english": ["high level synthesis", "HLS"],
+      "aliases": ["Vitis HLS", "C++ FPGA synthesis"],
+      "topics": ["hls", "high-level-synthesis"],
+      "domain": "high-level synthesis"
+    },
+    {
+      "triggers": ["EDA", "电子设计自动化"],
+      "english": ["EDA", "electronic design automation"],
+      "aliases": ["electronic design tools", "RTL design tool"],
+      "topics": ["eda", "electronic-design-automation"],
+      "domain": "electronic design automation"
+    },
+    {
+      "triggers": ["Vivado"],
+      "english": ["Vivado", "Xilinx FPGA"],
+      "aliases": ["AMD Vivado", "Vivado project"],
+      "topics": ["vivado", "xilinx"],
+      "feature": "Vivado FPGA toolchain"
+    },
+    {
+      "triggers": ["Quartus"],
+      "english": ["Quartus", "Intel FPGA"],
+      "aliases": ["Quartus Prime", "Altera FPGA"],
+      "topics": ["quartus", "intel-fpga"],
+      "feature": "Quartus FPGA toolchain"
+    },
+    {
+      "triggers": ["Yosys", "开源综合", "开源EDA"],
+      "english": ["Yosys", "open source synthesis"],
+      "aliases": ["open source FPGA toolchain", "nextpnr"],
+      "topics": ["yosys", "fpga"],
+      "feature": "open source FPGA synthesis"
+    },
+    {
+      "triggers": ["Verilator", "Verilator仿真"],
+      "english": ["Verilator"],
+      "aliases": ["Verilog simulator", "RTL simulation"],
+      "topics": ["verilator"],
+      "feature": "Verilog cycle-accurate simulation"
+    },
+    {
+      "triggers": ["Verilog仿真", "Verilog 仿真", "RTL仿真", "HDL仿真", "逻辑仿真"],
+      "english": ["RTL simulation", "Verilog simulator"],
+      "aliases": ["digital logic simulation", "RTL simulation testbench"],
+      "topics": ["simulation", "verilog"],
+      "domain": "digital logic simulation"
+    },
+    {
+      "triggers": ["testbench", "测试激励"],
+      "english": ["testbench", "verification testbench"],
+      "aliases": ["RTL testbench", "hardware verification"],
+      "topics": ["testbench", "verification"],
+      "feature": "verification testbench"
+    },
+    {
+      "triggers": ["UVM", "UVM验证"],
+      "english": ["UVM verification", "UVM"],
+      "aliases": ["Universal Verification Methodology", "SystemVerilog verification"],
+      "topics": ["uvm", "verification"],
+      "feature": "UVM verification methodology"
+    },
+    {
+      "triggers": ["PCIe", "PCI-E", "PCI Express", "PCI总线"],
+      "english": ["PCI Express", "PCIe"],
+      "aliases": ["PCIe endpoint", "PCIe DMA"],
+      "topics": ["pcie", "pci-express"],
+      "domain": "PCI Express interface"
+    },
+    {
+      "triggers": ["AXI", "AXI4", "AXI总线", "AXI 总线"],
+      "english": ["AMBA AXI", "AXI4"],
+      "aliases": ["AXI stream", "AXI bus protocol"],
+      "topics": ["axi"],
+      "domain": "AMBA AXI interconnect"
+    },
+    {
+      "triggers": ["SPI", "SPI总线", "SPI 总线"],
+      "english": ["SPI bus", "SPI interface"],
+      "aliases": ["Serial Peripheral Interface", "SPI controller"],
+      "topics": ["spi"],
+      "domain": "SPI bus interface"
+    },
+    {
+      "triggers": ["I2C", "IIC", "I²C"],
+      "english": ["I2C bus", "I2C interface"],
+      "aliases": ["IIC bus", "Inter-Integrated Circuit"],
+      "topics": ["i2c"],
+      "domain": "I2C bus interface"
+    },
+    {
+      "triggers": ["CAN总线", "CAN 总线", "CANopen", "CAN FD"],
+      "english": ["CAN bus", "CANopen"],
+      "aliases": ["Controller Area Network", "CAN FD controller"],
+      "topics": ["can-bus", "canopen"],
+      "domain": "CAN bus protocol"
+    },
+    {
+      "triggers": ["以太网", "Ethernet", "千兆网口"],
+      "english": ["Ethernet", "Gigabit Ethernet"],
+      "aliases": ["Ethernet MAC", "10G Ethernet"],
+      "topics": ["ethernet"],
+      "domain": "Ethernet networking"
+    },
+    {
+      "triggers": ["MIPI", "CSI-2", "MIPI CSI", "MIPI接口"],
+      "english": ["MIPI CSI-2", "MIPI"],
+      "aliases": ["camera serial interface", "MIPI camera interface"],
+      "topics": ["mipi"],
+      "domain": "MIPI camera interface"
+    },
+    {
+      "triggers": ["HDMI"],
+      "english": ["HDMI", "HDMI video interface"],
+      "aliases": ["HDMI transmitter", "TMDS video"],
+      "topics": ["hdmi"],
+      "domain": "HDMI video interface"
+    },
+    {
+      "triggers": ["LVDS"],
+      "english": ["LVDS interface", "LVDS"],
+      "aliases": ["low voltage differential signaling"],
+      "topics": ["lvds"],
+      "domain": "LVDS signaling"
+    },
+    {
+      "triggers": ["USB", "USB接口"],
+      "english": ["USB controller", "USB interface"],
+      "aliases": ["USB IP core", "USB device stack"],
+      "topics": ["usb"],
+      "domain": "USB interface"
+    },
+    {
+      "triggers": ["JTAG", "OpenOCD"],
+      "english": ["JTAG debugger", "JTAG"],
+      "aliases": ["OpenOCD JTAG", "hardware debug probe"],
+      "topics": ["jtag"],
+      "domain": "JTAG hardware debugging"
+    },
+    {
+      "triggers": ["FFT", "快速傅里叶变换", "傅里叶变换"],
+      "english": ["FFT", "fast Fourier transform"],
+      "aliases": ["FFT processor", "hardware FFT"],
+      "topics": ["fft"],
+      "domain": "FFT signal processing"
+    },
+    {
+      "triggers": ["FIR滤波器", "数字滤波", "FIR", "滤波器"],
+      "english": ["FIR filter", "digital filter"],
+      "aliases": ["digital FIR filter", "IIR filter"],
+      "topics": ["digital-filter", "dsp"],
+      "domain": "digital filter design"
+    },
+    {
+      "triggers": ["SoC", "片上系统"],
+      "english": ["system on chip", "SoC"],
+      "aliases": ["SoC FPGA", "SoC architecture"],
+      "topics": ["soc"],
+      "domain": "system on chip"
+    },
+    {
+      "triggers": ["IP核", "IP 核", "软核处理器"],
+      "english": ["IP core", "FPGA IP core"],
+      "aliases": ["soft IP core", "reusable RTL module"],
+      "topics": ["ip-core"],
+      "feature": "reusable hardware IP core"
+    },
+    {
+      "triggers": ["RTOS", "实时操作系统"],
+      "english": ["RTOS", "real-time operating system"],
+      "aliases": ["embedded RTOS", "FreeRTOS"],
+      "topics": ["rtos"],
+      "domain": "real-time operating system"
+    },
+    {
+      "triggers": ["电机控制", "FOC控制"],
+      "english": ["motor control", "FOC control"],
+      "aliases": ["BLDC motor control", "field oriented control"],
+      "topics": ["motor-control"],
+      "domain": "motor control"
+    },
+    {
+      "triggers": ["烧录工具", "烧录器", "固件烧录"],
+      "english": ["flash programmer", "firmware flashing tool"],
+      "aliases": ["chip programmer", "firmware flasher"],
+      "topics": ["programmer"],
+      "domain": "firmware flashing"
+    }
+  ]
+}
