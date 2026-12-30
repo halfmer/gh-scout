@@ -29,12 +29,16 @@ cargo run --release --locked -- "FPGA accelerator card schematic and PCB layout"
 
 ### 1. 查询理解与精准关键词适配
 
-- **意图提取**：保留 `original_query` 原文不篡改，提取技术领域（`domain`）、功能（`feature`）、编程语言、平台、显式过滤条件以及目标类型（`TargetKind`：`tool` 工具 / `library` 组件库 / `driver` 驱动 / `general` 通用）。
-- **正交概念识别与交集查询**：当用户同时给出两个正交领域概念（例如 `"FPGA 图像处理开源方案"` 中的 `FPGA`（数字硬件）与 `图像处理`（image processing））时，会同时生成：
-  - **核心概念交集精准查询**：如 `FPGA "image processing" in:name,description`（排在首条，优先召回同时满足两个核心概念的方案）；
-  - **各核心概念独立召回**：如 `FPGA in:name,description,readme` 与 `"image processing" in:name,description`，保证交集结果太少时仍有互补候选，跨查询命中的仓库由排序阶段自然排到前列。
-- **多义缩写锚点消歧**：对 GitHub 上跨领域重名严重的短缩写（如 `RTL` 同时是硬件寄存器传输级与网页右到左排版、`EDA` 同时是电子设计自动化与探索性数据分析、`IP` 同时指 IP 核与网络地址、`IC`、`CV`、`RL`、`DL`、`QA`），**绝不单独裸搜**，而是与主领域锚点绑定（如 `FPGA "RTL" in:name,description`）。
-- **互补侧面查询**：英文别名（如 `serial terminal`）、单个 Topic 标签（不同核心规则分散取 Topic，如同时覆盖 `topic:fpga` 与 `topic:image-processing`）、仓库名称精确范围（`in:name`）、README 证据范围（`in:readme`）等组合，生成约 3～8 组查询（由 `--max-queries` / `search.max_queries` 控制）。
+离线查看查询计划，或用 `--verbose` 查看包含反馈的实际检索式。
+
+```bash
+cargo run --locked --example inspect_queries -- "ESP32-S3 电子墨水屏天气站" "自托管的照片管理和人脸聚类"
+cargo run --locked -- "ESP32-S3 电子墨水屏天气站" --no-ai --verbose --limit 3
+```
+
+- **意图提取**。用 Aho–Corasick 匹配中英文术语，保留型号和原始查询。`intent.concepts` 展示每组主词、变体、候选 Topic 和补充条件。
+- **选择查询**。先搜核心交集，长查询分组保留后续条件。普通查询借鉴 [MMR](https://www.cs.cmu.edu/~jgc/publication/The_Use_MMR_Diversity_Based_LTMIR_1998.pdf)，按策略优先级和与已选查询的最大相似度选出互补的原词、别名、宽松短语和 [GitHub 检索范围](https://docs.github.com/en/search-github/searching-on-github/searching-for-repositories)。例如搜 FPGA 图像处理，既尝试 `FPGA "image processing" in:name,description`，也尝试 `FPGA 图像处理` 和不限定词序的 `FPGA image processing`。
+- **分页与反馈**。各组先取首页，再轮流翻页。生成至少 5 组且前面至少两组请求成功时，最后一组可利用各组前 10 名的标签。候选元数据须匹配前两个核心概念（只有一个时匹配该项），同一标签须有至少两个不同仓库所有者支持。保留首尾核心词，过滤已有标签和泛词。若前几组的前 10 名均无符合过滤条件的候选，可放宽为主词。反馈仅改写一次，沿用原预算。板卡和显式 Topic 查询不改写。
 - **严格显式过滤**：`language:`、`stars:`、`pushed:`、`topic:`、`archived:false`、`fork:false` 统一由本地拼接到每一条生成的查询末尾，并在本地二次校验。显式指定 `--language` 时始终硬过滤；自然语言推断出的编程语言默认也硬过滤（`strict_language_default` 默认 `true`），可用 CLI `--no-strict-language` 或 GUI 勾选框改为“仅排序加权、不硬过滤”。
 - **ASCII 触发词词边界识别**：词典中纯英文触发词（如 `ROS`、`AI`、`HLS`、`SoC`）只有在满足字母数字词边界时才命中（`_` 与 `-` 等价，`+`/`#` 支持 `C++`/`C#`），避免把“cross-platform”里的 `ros`、`main` 里的 `ai` 误判为技术领域。`CAN` 不裸做触发词，只匹配 `CAN总线` / `CAN 总线` / `CANopen` / `CAN FD`。
 
@@ -42,13 +46,15 @@ cargo run --release --locked -- "FPGA accelerator card schematic and PCB layout"
 
 排序权重集中在 `RankingWeights`（可通过配置文件 `[ranking]` 覆盖）：
 
-- **高区分度文本相关性 + 本地 TF-IDF 余弦相似度**：词边界匹配（避免 `ai` 误命中 `main`），名称、描述、Topics 按命中概念占比（平方根平滑）加权；额外用本地纯 Rust 实现的 **TF-IDF 余弦词袋相似度**（特征来自英文核心词、别名与仓库名称/描述/Topics，不调用任何外部模型）计算独立分量 `score.semantic` 并按 `semantic_similarity`（默认 12.0）计入总分。短泛缩写（`HDL`、`RTL`）在有更长功能短语时降低权重占比，多词具体短语额外加 `specific_phrase_bonus`。
+- **BM25F** 按当前候选集计算词频和文档频率。名称、描述、Topic 分别按字段长度归一化，权重为 2、1、1.5。同一字段的同义词使用最大词频，命中多个不同概念的仓库获得更高的覆盖分。默认 `bm25 = 26`。
+- **[加权 RRF](https://www.elastic.co/search-labs/cn/blog/weighted-reciprocal-rank-fusion-rrf)** 使用每个仓库在各查询中的首次排名，跨页从 1 连续计数。将各组的 `检索范围权重 / (60 + 排名)` 相加，乘 61 再除以成功查询组数。默认 `rank_fusion = 8`。两个分量分别见 `score_breakdown.bm25` 和 `score_breakdown.rank_fusion`。这些参数是可调的初始值。
+- **高区分度文本相关性 + 本地 TF-IDF 余弦相似度**：词边界匹配（避免 `ai` 误命中 `main`），名称、描述、Topics 按命中概念占比（平方根平滑）加权；额外用本地纯 Rust 实现的 **TF-IDF 余弦词袋相似度**（特征来自英文核心词、别名与仓库名称/描述/Topics，不调用任何外部模型）计算独立分量 `score.semantic` 并按 `semantic_similarity`（默认 12.0）计入总分。同一概念的多个短语只计一次 `specific_phrase_bonus`。
 - **跨查询覆盖与精准查询奖励**：命中多个不同扩展查询越多权重越高；`in:name`、`in:name,description`、`topic:` 等精准范围权重高于纯 `in:readme` 泛命中；命中“核心概念交集精准查询”的仓库额外加 `precision_combo_match`。
 - **社区与维护**：Star、Fork 的对数缩放分数（防止超高 Star 支配一切）；`pushed_at` / `updated_at` 时间衰减；License、Topics、语言匹配奖励；归档、Fork 惩罚（即使用户显式 `--include-archived` / `--include-forks` 放入结果，仍在分数上如实降权）。
 - **目标类型纠偏**：当查询意图为 `tool`（如“串口调试工具”）时，对带 `monitor` / `terminal` / `cli` / `gui` / `tool` 等真实信号的项目加分并写明“符合工具定位”，对纯 `driver` / `no_std` / `embedded-hal` 驱动库降权并注明“偏驱动属性”。
 - **领域一致性保护**：例如查询含 FPGA 意图时，若仓库文本只命中 `rtlcss`、`right-to-left` 等网页 RTL 排版信号且不含任何 `fpga` / `verilog` / `vhdl` / `hdl` 硬件信号，则扣 `domain_conflict_penalty` 并在匹配理由中如实说明。
 
-- **可选 README 正文精排（默认关闭）**：开启 `--deep-readme`（GUI 勾选“README 正文精排”，或单独指定 `--readme-top N`）时，在初排完成后只对**初排前 N 名**（`--readme-top` 默认 3，范围 1～8）请求 `GET /repos/{owner}/{repo}/readme`（`Accept: application/vnd.github.raw+json`，字节上限 64 KB、正文截取上限 8000 字符，`full_name` 严格校验防路径穿越，404 视为无 README）。命中真实核心术语（最多取 12 个英文核心词/domain 词，单仓库最多计 6 个命中）按 `readme_deep_match` 加分并在 `match_reasons` 写明“README 正文命中核心术语：…”，然后仅在受检的前 N 名内部重排。**该接口消耗 GitHub Core API 配额（认证约 5000 次/小时，匿名仅 60 次/小时）而非 Search 配额**；拉取过程共享护栏节流与缓存，若遇到限流或 401 认证错误会**立即停止剩余 README 拉取**，保留已完成的搜索结果并向 `warnings` 追加中文说明，绝不伪造命中理由。MCP 模式下 `readme_top_n` 强制截断到 1～3。
+- **可选 README 正文精排（默认关闭）**：开启 `--deep-readme`（GUI 勾选“README 正文精排”，或单独指定 `--readme-top N`）时，在初排完成后只对**初排前 N 名**（`--readme-top` 默认 3，范围 1～8）请求 `GET /repos/{owner}/{repo}/readme`（`Accept: application/vnd.github.raw+json`，字节上限 64 KB、正文截取上限 8000 字符，`full_name` 严格校验防路径穿越，404 视为无 README）。命中真实核心术语（最多查 12 组中英文概念，组内别名只记一次，最多展示 6 个命中、计 4 组加分）按 `readme_deep_match` 加分并在 `match_reasons` 写明“README 正文命中核心术语：…”，然后仅在受检的前 N 名内部重排。**该接口消耗 GitHub Core API 配额（认证约 5000 次/小时，匿名仅 60 次/小时）而非 Search 配额**；拉取过程共享护栏节流与缓存，若遇到限流或 401 认证错误会**立即停止剩余 README 拉取**，保留已完成的搜索结果并向 `warnings` 追加中文说明，绝不伪造命中理由。MCP 模式下 `readme_top_n` 强制截断到 1～3。
 
 所有匹配理由均来自 GitHub 实际返回字段与真实命中的查询或正文文本，不生成“代码质量优秀”“一定适合生产”等无数据依据的结论。
 
@@ -411,15 +417,15 @@ readme_deep_match = 3.0
 
 ## 八、离线词典与自定义配置
 
-内置词典当前包含 **69 条规则、155 个独立触发词**，覆盖嵌入式、串口/UART、FPGA 与数字硬件（Verilog、SystemVerilog、VHDL、HLS、SoC、IP 核）、EDA 与工具链（EDA、Vivado、Quartus、Yosys、Verilator、testbench、UVM、RTL 仿真）、硬件总线与接口（PCIe、AMBA AXI、SPI、I2C、CAN 总线、以太网、MIPI CSI-2、HDMI、LVDS、USB、JTAG/OpenOCD）、信号处理（FFT、FIR/数字滤波、图像/音频/视频/信号处理）、RISC-V、RTOS、电机控制、固件烧录、测试测量仪器（示波器、逻辑分析仪、数据采集），以及 LLM、AI Agent、机器学习、日志分析、Web 框架、数据库、机器人等常见领域。
+内置词典包含 **943 条规则、2,909 个去重后的触发模式**。模式数包括规范化后的英文主词和中英文间距变体。基础规则在 [default_dictionary.json](src/expander/default_dictionary.json)，技术词条在 [technical_terms.txt](src/expander/technical_terms.txt) 和 [additional_terms.txt](src/expander/additional_terms.txt)。范围涵盖硬件与板卡、嵌入式、AI 与检索、媒体处理、开发工具、云服务、个人软件与企业应用等。
 
 编写自定义词条时的关键约定（直接影响搜索精准度）：
 
 - **`triggers`**：非 ASCII（中文）触发词走大小写不敏感的子串匹配；**纯 ASCII 触发词强制做词边界匹配**，请放心写 `"ROS"`、`"AI"`、`"SoC"` 而不必担心误命中 `"cross-platform"`、`"main"`、`"social"`。含常见英文单词的缩写（如 CAN）建议只用复合触发词（`"CAN 总线"`、`"CANopen"`）。
-- **`domain`（领域锚点）**：填写后表示该词条代表一个**正交技术概念**。当一次查询命中多个 `domain` 互不相同的规则（如 `FPGA` 与 `图像处理`）时，第一条查询会自动构造**核心概念交集**（`FPGA "image processing" in:name,description`），随后再给各自独立的广域召回。建议给具体协议/功能模块（如 PCIe、SPI、FIR 滤波）设不同 domain 以激活这种正交交集。
-- **`feature` 且不设 `domain`**：适合语言/工具链类词（如 Verilog、VHDL、Vivado）——它们会作为核心概念参与别名与主词召回，但**不会**被当成与 FPGA 平行的第二领域去交叉，也不会额外污染领域列表。
-- **`languages`**：非空时会把对应语言加入全局 `intent.languages`，从而给**所有**生成的查询附加 `language:` 硬过滤。HDL 混合工程常同时含 Verilog 与 VHDL，因此内置词典对 Verilog/VHDL 特意只用 `feature` 而不用 `languages`（除非你明确需要强制按某语言过滤）。
-- **`topics`**：不会强加到文本查询末尾，而是单独生成 1～2 条 `topic:<标签>` 专用查询（分散取自不同核心规则），既召回高质量主题仓库，又不把文本查询过度收窄。
+- `english` 的第一项是检索主词，其他项和 `triggers` 也参与识别。相同触发词优先采用自定义规则。同一位置取最长匹配。`aliases` 参与扩展和评分，想让某个别名直接触发该规则时，也将它写进 `triggers`。
+- `domain` 和 `feature` 记录领域和功能。`domain` 为 `deployment` 或设置了 `platforms` 的规则通常作补充条件，搜索时会尝试放宽。
+- `languages` 加入语言线索。只推断出一种语言时默认硬过滤，`--no-strict-language` 可将它改为排序偏好。显式 `--language` 始终生效。
+- `topics` 的首项参与候选查询组合。显式 `--topic` 会覆盖自动 Topic，且关闭基于标签的反馈查询。
 
 遇到词典未收录的中文词时，工具会**原样保留原始核心词并给出提示**，不会把简单中文分词伪装成中英翻译。
 

@@ -1,4 +1,7 @@
-use std::{collections::HashMap, sync::Arc};
+use std::{
+    collections::{HashMap, VecDeque},
+    sync::Arc,
+};
 
 use chrono::{NaiveDate, Utc};
 
@@ -52,13 +55,28 @@ impl SearchEngine {
                 "request_budget 必须大于 0".to_owned(),
             ));
         }
-        let expansion = self.expander.expand(&request).await?;
+        let mut expansion = self.expander.expand(&request).await?;
+        // 宽松模式下不能先让 GitHub 过滤掉其他语言的仓库。
+        let inferred = (!self.strict_language
+            && request.language.is_none()
+            && expansion.intent.languages.len() == 1)
+            .then(|| format!("language:{}", expansion.intent.languages[0]));
+        let relax_language = |q: &mut crate::ExpandedQuery| {
+            if let Some(inferred) = &inferred {
+                q.query = q
+                    .query
+                    .split_whitespace()
+                    .filter(|part| !part.eq_ignore_ascii_case(inferred))
+                    .collect::<Vec<_>>()
+                    .join(" ");
+            }
+        };
+        expansion.queries.iter_mut().for_each(relax_language);
         if expansion.queries.is_empty() {
             return Err(SearchError::Provider(
                 "查询扩展器未生成任何有效查询，未执行 GitHub 搜索".to_owned(),
             ));
         }
-        let total_queries = expansion.queries.len();
         let per_query_target = request.per_query_limit.unwrap_or_else(|| {
             if request.board_pairs {
                 100
@@ -67,13 +85,15 @@ impl SearchEngine {
             }
         });
         // 板卡模式一次尽量取满一页，给后续文件树核对留出请求预算。
-        let per_page = per_query_target.min(if request.board_pairs { 100 } else { 30 }) as u8;
-        let budget = self.request_budget.unwrap_or(usize::MAX);
-        let search_budget = if request.board_pairs {
-            budget.saturating_sub(1).max(1)
+        // 大批量使用 100 条整页，避免每页 30 条时最后一页跨过 API 的 1000 条边界。
+        let per_page = per_query_target.min(if request.board_pairs || per_query_target > 100 {
+            100
         } else {
-            budget
-        };
+            30
+        }) as u8;
+        let budget = self.request_budget.unwrap_or(usize::MAX);
+        let reserve = usize::from(request.board_pairs) + usize::from(request.deep_readme);
+        let search_budget = budget.saturating_sub(reserve).max(1);
         let mut candidates: HashMap<u64, Candidate> = HashMap::new();
         let mut failures = Vec::new();
         let mut errors = Vec::new();
@@ -84,69 +104,85 @@ impl SearchEngine {
         let mut budget_exhausted = false;
         let mut circuit_tripped = false;
 
-        'queries: for expanded_query in &expansion.queries {
-            let mut received = 0usize;
-            let mut page_number = 1u32;
-            let mut query_succeeded = false;
-            loop {
-                if api_calls >= search_budget {
-                    budget_exhausted = true;
-                    break 'queries;
-                }
-                api_calls += 1;
-                match self
-                    .provider
-                    .search_repositories(&expanded_query.query, page_number, per_page)
-                    .await
-                {
-                    Ok(page) => {
-                        if !query_succeeded {
-                            query_succeeded = true;
-                            successful_queries += 1;
-                        }
-                        if page.incomplete_results {
-                            provider_incomplete = true;
-                            warnings.push(format!(
-                                "GitHub 将查询 {} 标记为 incomplete_results，结果可能不完整",
-                                expanded_query.id
-                            ));
-                        }
-                        let page_len = page.items.len();
-                        for repository in page.items {
-                            let candidate = candidates
-                                .entry(repository.id)
-                                .or_insert_with(|| Candidate::new(repository));
-                            candidate.add_query(expanded_query);
-                        }
-                        received = received.saturating_add(page_len);
-                        let no_more_pages = page_len < per_page as usize
-                            || (page.total_count as usize)
-                                <= page_number as usize * per_page as usize;
-                        if no_more_pages || received >= per_query_target || page_len == 0 {
-                            break;
-                        }
-                        page_number += 1;
-                        // GitHub 搜索 API 只开放前 1000 条结果。
-                        if page_number as usize * per_page as usize > 1000 {
-                            break;
-                        }
+        // 先覆盖所有查询的首页，再轮流翻页。单条宽泛查询不会吃掉后续查询的预算。
+        let count = expansion.queries.len();
+        let mut pending: VecDeque<_> = (0..count).map(|i| (i, 1u32)).collect();
+        while let Some((index, page_number)) = pending.pop_front() {
+            if api_calls >= search_budget {
+                budget_exhausted = true;
+                break;
+            }
+            // 仅改写最后一条未执行的查询。保留小预算的原始计划，不追加请求。
+            if count >= 5 && index + 1 == count && page_number == 1 && successful_queries >= 2 {
+                let top: Vec<_> = candidates
+                    .values()
+                    .filter(|c| c.in_top(10))
+                    .map(|c| &c.repository)
+                    .filter(|r| {
+                        matches_filters(r, &request, &expansion.intent, self.strict_language)
+                    })
+                    .collect();
+                if let Some(mut next) = self.expander.follow_up(&request, &expansion, &top) {
+                    relax_language(&mut next);
+                    if !expansion
+                        .queries
+                        .iter()
+                        .any(|q| q.query.eq_ignore_ascii_case(&next.query))
+                    {
+                        next.id.clone_from(&expansion.queries[index].id);
+                        expansion.queries[index] = next;
                     }
-                    Err(error) => {
-                        // 限流与认证错误继续请求只会浪费配额或加重风控，立即熔断剩余查询。
-                        let is_fatal_quota = matches!(
-                            error,
-                            SearchError::RateLimited { .. } | SearchError::Authentication(_)
-                        );
-                        failures.push(QueryFailure {
-                            query: expanded_query.query.clone(),
-                            code: error.code().to_owned(),
-                            message: error.to_string(),
-                        });
-                        errors.push(error);
-                        if is_fatal_quota {
-                            circuit_tripped = true;
-                            break 'queries;
-                        }
+                }
+            }
+            let query = &expansion.queries[index];
+            api_calls += 1;
+            match self
+                .provider
+                .search_repositories(&query.query, page_number, per_page)
+                .await
+            {
+                Ok(page) => {
+                    successful_queries += usize::from(page_number == 1);
+                    if page.incomplete_results {
+                        provider_incomplete = true;
+                        warnings.push(format!(
+                            "GitHub 将查询 {} 标记为 incomplete_results，结果可能不完整",
+                            query.id
+                        ));
+                    }
+                    let size = usize::from(per_page);
+                    let offset = (page_number as usize - 1) * size;
+                    let next = offset + size;
+                    if page.items.len() >= size
+                        && next < per_query_target
+                        && (next as u64) < page.total_count
+                    {
+                        pending.push_back((index, page_number + 1));
+                    }
+                    for (index, repo) in page
+                        .items
+                        .into_iter()
+                        .take(per_query_target - offset)
+                        .enumerate()
+                    {
+                        candidates
+                            .entry(repo.id)
+                            .or_insert_with(|| Candidate::new(repo))
+                            .add_query(query, offset + index + 1);
+                    }
+                }
+                Err(error) => {
+                    circuit_tripped = matches!(
+                        error,
+                        SearchError::RateLimited { .. } | SearchError::Authentication(_)
+                    );
+                    failures.push(QueryFailure {
+                        query: query.query.clone(),
+                        code: error.code().to_owned(),
+                        message: error.to_string(),
+                    });
+                    errors.push(error);
+                    if circuit_tripped {
                         break;
                     }
                 }
@@ -189,7 +225,7 @@ impl SearchEngine {
         let total_candidates = candidates.len();
         let mut repositories = rank_candidates(
             candidates,
-            total_queries,
+            successful_queries,
             &request,
             &expansion.intent,
             &self.weights,
@@ -404,23 +440,30 @@ async fn apply_readme_rerank(
         return;
     }
 
-    let mut core_terms: Vec<String> = Vec::new();
-    for term in intent
-        .english_terms
-        .iter()
-        .chain(intent.domains.iter())
-        .map(|s| s.to_lowercase())
-    {
-        let t = term.trim();
-        if t.chars().count() >= 2 && t.is_ascii() && !core_terms.iter().any(|x| x == t) {
-            core_terms.push(t.to_owned());
-        }
-        if core_terms.len() >= 12 {
-            break;
-        }
-    }
+    let core_terms: Vec<Vec<&str>> = if intent.concepts.is_empty() {
+        intent
+            .english_terms
+            .iter()
+            .chain(&intent.domains)
+            .filter(|s| s.trim().chars().count() >= 2)
+            .take(12)
+            .map(|s| vec![s.as_str()])
+            .collect()
+    } else {
+        intent
+            .concepts
+            .iter()
+            .take(12)
+            .map(|c| {
+                std::iter::once(&c.term)
+                    .chain(&c.variants)
+                    .map(String::as_str)
+                    .collect()
+            })
+            .collect()
+    };
     if core_terms.is_empty() {
-        warnings.push("README 精排未提取到可用的英文核心术语，已跳过正文拉取".to_owned());
+        warnings.push("README 精排未提取到可用的核心术语，已跳过正文拉取".to_owned());
         return;
     }
 
@@ -432,11 +475,15 @@ async fn apply_readme_rerank(
         match provider.fetch_readme_text(&item.repository.full_name).await {
             Ok(Some(text)) => {
                 read_ok += 1;
-                let hits: Vec<String> = core_terms
+                let hits: Vec<&str> = core_terms
                     .iter()
-                    .filter(|t| crate::rank::text_matches_term(&text, t))
+                    .filter_map(|terms| {
+                        terms
+                            .iter()
+                            .copied()
+                            .find(|t| crate::rank::text_matches_term(&text, t))
+                    })
                     .take(6)
-                    .cloned()
                     .collect();
                 if !hits.is_empty() {
                     let bonus = weights.readme_deep_match * (hits.len().min(4) as f64);

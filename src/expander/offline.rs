@@ -1,17 +1,24 @@
-use std::{collections::HashSet, sync::OnceLock};
+use std::{
+    collections::HashSet,
+    sync::{Arc, OnceLock},
+};
 
 use async_trait::async_trait;
 use regex::Regex;
 
-use super::{finalize_queries, push_unique, QueryDraft, QueryExpander};
+use super::{
+    finalize_queries,
+    lexicon::{fold_width, Lexicon},
+    planner, push_unique, QueryDraft, QueryExpander,
+};
 use crate::{Dictionary, Expansion, QueryIntent, SearchError, SearchRequest, TargetKind, TermRule};
 
-static DEFAULT_DICTIONARY: OnceLock<Dictionary> = OnceLock::new();
+static DEFAULT_DICTIONARY: OnceLock<Arc<Lexicon>> = OnceLock::new();
 
 /// 基于内置及用户词典的确定性扩展器，不需要网络。
 #[derive(Debug, Clone)]
 pub struct OfflineExpander {
-    custom_dictionary: Dictionary,
+    lexicon: Arc<Lexicon>,
 }
 
 impl Default for OfflineExpander {
@@ -22,35 +29,21 @@ impl Default for OfflineExpander {
 
 impl OfflineExpander {
     pub fn new(custom_dictionary: Dictionary) -> Self {
-        Self { custom_dictionary }
+        let lexicon = if custom_dictionary.terms.is_empty() {
+            DEFAULT_DICTIONARY
+                .get_or_init(|| Arc::new(Lexicon::new(Dictionary::default())))
+                .clone()
+        } else {
+            Arc::new(Lexicon::new(custom_dictionary))
+        };
+        Self { lexicon }
     }
 
-    fn dictionary(&self) -> &'static Dictionary {
-        DEFAULT_DICTIONARY.get_or_init(|| {
-            serde_json::from_str(include_str!("default_dictionary.json"))
-                .expect("内置词典必须是合法 JSON")
-        })
-    }
-
-    fn matched_rules(&self, query_text: &str) -> Vec<&TermRule> {
-        self.custom_dictionary
-            .terms
-            .iter()
-            .chain(self.dictionary().terms.iter())
-            .filter(|rule| triggers(rule).any(|trigger| trigger_matches(query_text, trigger)))
-            .collect()
-    }
-
-    fn extract_intent(
-        &self,
-        request: &SearchRequest,
-        rules: &[&TermRule],
-    ) -> (QueryIntent, Vec<String>) {
+    fn extract_intent(&self, request: &SearchRequest, rules: &[&TermRule]) -> QueryIntent {
         let mut intent = QueryIntent {
             original_query: request.query.clone(),
             ..QueryIntent::default()
         };
-        let mut topics = Vec::new();
         for rule in rules {
             for value in rule.english.iter().chain(&rule.aliases) {
                 push_unique(&mut intent.english_terms, value);
@@ -61,11 +54,13 @@ impl OfflineExpander {
             for value in &rule.platforms {
                 push_unique(&mut intent.platforms, value);
             }
-            for value in &rule.topics {
-                push_unique(&mut topics, value);
-            }
             if let Some(domain) = &rule.domain {
                 push_unique(&mut intent.domains, domain);
+            }
+            if let Some(platform @ ("Windows" | "Linux" | "macOS" | "Android" | "iOS")) =
+                rule.english.first().map(String::as_str)
+            {
+                push_unique(&mut intent.platforms, platform);
             }
             if let Some(feature) = &rule.feature {
                 push_unique(&mut intent.features, feature);
@@ -77,7 +72,12 @@ impl OfflineExpander {
         intent.target_kind = detect_target_kind(&request.query);
         let has = |term: &str| intent.english_terms.iter().any(|v| v == term);
         let card = has("accelerator card");
-        let pcb = has("PCB") || has("schematic") || has("PCB layout");
+        let pcb = has("PCB")
+            || has("schematic")
+            || has("PCB layout")
+            || has("carrier board")
+            || has("development board")
+            || has("system on module");
         let fpga = has("FPGA");
         let layout = trigger_matches(&request.query, "layout");
         let accelerator = trigger_matches(&request.query, "accelerator");
@@ -87,6 +87,7 @@ impl OfflineExpander {
                     || pcb
                     || (fpga
                         && (accelerator
+                            || trigger_matches(&request.query, "board")
                             || layout
                             || has("KiCad")
                             || has("Altium")
@@ -119,248 +120,9 @@ impl OfflineExpander {
         }
         if let Some(topic) = &request.topic {
             push_unique(&mut intent.constraints, format!("topic:{topic}"));
-            push_unique(&mut topics, topic);
         }
-        (intent, topics)
+        intent
     }
-
-    fn drafts(
-        &self,
-        request: &SearchRequest,
-        intent: &QueryIntent,
-        rules: &[&TermRule],
-        topics: &[String],
-    ) -> (Vec<QueryDraft>, Option<String>) {
-        let mut raw_fallback = residual_query(&request.query, rules);
-        if intent.target_kind == TargetKind::Board {
-            return (board_queries(intent, rules, raw_fallback.as_deref()), None);
-        }
-        if !intent.english_terms.is_empty()
-            && raw_fallback.as_deref().is_some_and(|raw| {
-                intent
-                    .languages
-                    .iter()
-                    .any(|language| language.eq_ignore_ascii_case(raw))
-            })
-        {
-            raw_fallback = None;
-        }
-        let normalized_lower = request.query.to_lowercase();
-        let primary_terms =
-            primary_concepts(&normalized_lower, rules, intent, raw_fallback.as_deref());
-        let modifier_terms = modifier_concepts(rules);
-        let core_rules = ordered_core_rules(&normalized_lower, rules);
-        let mut drafts = Vec::new();
-
-        // 只把“不同领域锚点”（domain 非空且互不相同，例如数字硬件 FPGA 与图像处理）视为正交概念，
-        // 避免把“调试工具”等泛化特征词与“串口调试”交叉 AND 在一起造成检索过窄。
-        let mut domain_concepts: Vec<String> = Vec::new();
-        let mut seen_domains: Vec<&str> = Vec::new();
-        for rule in &core_rules {
-            if let (Some(domain), Some(term)) = (rule.domain.as_deref(), rule.english.first()) {
-                if !seen_domains.contains(&domain) {
-                    seen_domains.push(domain);
-                    push_unique(&mut domain_concepts, term);
-                }
-            }
-        }
-        let anchor_primary = domain_concepts.first().or_else(|| primary_terms.first());
-
-        // 多正交概念（如“FPGA”+“图像处理”）：首条给交集精准查询，随后给各概念独立召回保证广度；
-        // 跨查询命中的仓库会在排序阶段自然排到前列。
-        if domain_concepts.len() >= 2 {
-            let pair = [domain_concepts[0].clone(), domain_concepts[1].clone()];
-            self.push_draft(
-                &mut drafts,
-                &pair,
-                "in:name,description",
-                "核心概念交集精准召回",
-                true,
-            );
-        }
-
-        if let Some(first) = anchor_primary {
-            self.push_draft(
-                &mut drafts,
-                std::slice::from_ref(first),
-                "in:name,description,readme",
-                "核心术语广域召回",
-                true,
-            );
-        }
-
-        let mut alias_pushed = false;
-        if domain_concepts.len() < 2 {
-            if let Some(alias) = alias_from_rules(&core_rules) {
-                push_alias_draft(
-                    self,
-                    &mut drafts,
-                    &alias,
-                    anchor_primary,
-                    "in:name,description,readme",
-                    "英文别名与近义术语",
-                );
-                alias_pushed = true;
-            }
-        }
-
-        // 第二领域概念独立召回（修复此前被 english[1] 遮蔽导致“图像处理”完全未检索的问题）。
-        if let Some(second) = domain_concepts.get(1) {
-            self.push_draft(
-                &mut drafts,
-                std::slice::from_ref(second),
-                "in:name,description",
-                "核心子需求独立召回",
-                true,
-            );
-        }
-
-        // 场景/约束修饰词（本地运行、跨平台等）单独成查询，避免混进主领域词组导致过窄。
-        if let Some(modifier) = modifier_terms.first() {
-            self.push_draft(
-                &mut drafts,
-                std::slice::from_ref(modifier),
-                "in:name,description,readme",
-                "场景与约束修饰召回",
-                true,
-            );
-        }
-
-        if !alias_pushed {
-            if let Some(alias) = alias_from_rules(&core_rules) {
-                push_alias_draft(
-                    self,
-                    &mut drafts,
-                    &alias,
-                    anchor_primary,
-                    "in:name,description,readme",
-                    "英文别名与近义术语",
-                );
-            }
-        }
-
-        // 按各核心规则分散取 Topic，避免所有 topic 都来自第一条规则（如同时覆盖 fpga 与 image-processing）。
-        for topic in prioritized_topics(&core_rules, topics) {
-            let strategy = if drafts
-                .iter()
-                .any(|d| d.strategy.starts_with("GitHub Topic"))
-            {
-                "GitHub Topic 补充召回"
-            } else {
-                "GitHub Topic 领域召回"
-            };
-            drafts.push(QueryDraft::new(
-                format!("topic:{topic}"),
-                format!("{strategy}（{topic}）"),
-                vec![topic.clone()],
-            ));
-            if drafts
-                .iter()
-                .filter(|d| d.strategy.starts_with("GitHub Topic"))
-                .count()
-                >= 2
-            {
-                break;
-            }
-        }
-
-        if let Some(first) = anchor_primary {
-            self.push_draft(
-                &mut drafts,
-                std::slice::from_ref(first),
-                "in:name",
-                "仓库名称高精度召回",
-                false,
-            );
-        }
-
-        if let Some(term) = secondary_from_rules(&core_rules) {
-            push_alias_draft(
-                self,
-                &mut drafts,
-                &term,
-                anchor_primary,
-                "in:name,description",
-                "替代英文译法与次概念",
-            );
-        }
-
-        if let Some(first) = anchor_primary {
-            self.push_draft(
-                &mut drafts,
-                std::slice::from_ref(first),
-                "in:readme",
-                "README 功能证据召回",
-                false,
-            );
-        }
-
-        if let Some(raw) = &raw_fallback {
-            if !primary_terms
-                .iter()
-                .any(|term| term.eq_ignore_ascii_case(raw))
-            {
-                let raw_terms = vec![raw.clone()];
-                self.push_draft(
-                    &mut drafts,
-                    &raw_terms,
-                    "in:name,description,readme",
-                    "保留未翻译的原始核心词",
-                    true,
-                );
-            }
-        }
-
-        if drafts.len() < 3 {
-            if let Some(first) = primary_terms.first() {
-                self.push_draft(
-                    &mut drafts,
-                    std::slice::from_ref(first),
-                    "in:description",
-                    "仓库描述补充召回",
-                    false,
-                );
-            }
-        }
-        (drafts, raw_fallback)
-    }
-
-    fn push_draft(
-        &self,
-        drafts: &mut Vec<QueryDraft>,
-        terms: &[String],
-        scope: &str,
-        strategy: &str,
-        exact_phrase: bool,
-    ) {
-        if terms.is_empty() {
-            return;
-        }
-        let query_terms = terms
-            .iter()
-            .take(3)
-            .map(|term| {
-                if exact_phrase {
-                    quote_term(term)
-                } else {
-                    term.replace('"', "")
-                }
-            })
-            .collect::<Vec<_>>();
-        drafts.push(QueryDraft::new(
-            format!("{} {scope}", query_terms.join(" ")),
-            strategy,
-            terms.to_vec(),
-        ));
-    }
-}
-
-/// 英文规范短语也可触发同一规则，避免在中英混排时只识别 FPGA 等缩写。
-/// 不自动反向匹配别名或短词，例如 RTL、IP 和 CAN。
-fn triggers(rule: &TermRule) -> impl Iterator<Item = &String> {
-    rule.triggers
-        .iter()
-        .chain(rule.english.iter().filter(|term| term.contains(' ')))
 }
 
 /// 将板卡、原理图、布板作为同一个设计需求规划。每条都保留硬件锚点，
@@ -415,15 +177,19 @@ fn board_queries(
         }
     }
     for rule in rules {
-        if rule.domain.is_some() && !is_modifier_rule(rule) {
+        if rule.domain.is_some() && !planner::is_modifier(rule) {
             if let Some(term) = rule.english.first() {
-                if !matches!(term.as_str(), "PCB" | "PCI Express" | "EDA") {
+                if !matches!(
+                    term.as_str(),
+                    "PCB" | "PCI Express" | "EDA" | "open hardware" | "reference design"
+                ) {
                     push_unique(&mut anchors, term);
                 }
             }
         }
     }
-    anchors.truncate(3);
+    // 保留型号，长需求轮换其他接口与系列名，避免第四个硬件条件起被永久丢弃。
+    let extra = anchors.split_off(anchors.len().min(3));
     let mut tools = ["KiCad", "Altium", "EasyEDA", "EAGLE"]
         .into_iter()
         .filter(|s| has(s));
@@ -431,12 +197,22 @@ fn board_queries(
         (Some(tool), None) => Some(tool),
         _ => None,
     };
-    if let Some(tool) = eda {
-        push_unique(&mut anchors, tool);
-    }
     let mut drafts = Vec::new();
     let mut add = |words: &[&str], scope: &str, strategy: &str| {
         let mut terms = anchors.clone();
+        if !extra.is_empty() && drafts.len() % 2 == 1 {
+            let offset = (drafts.len() - 1) % extra.len();
+            terms.retain(|s| s.chars().any(|c| c.is_ascii_digit()));
+            if terms.is_empty() {
+                terms.push(anchors[0].clone());
+            }
+            for term in extra.iter().cycle().skip(offset).take(extra.len().min(2)) {
+                push_unique(&mut terms, term);
+            }
+        }
+        if let Some(tool) = eda {
+            push_unique(&mut terms, tool);
+        }
         for word in words {
             push_unique(&mut terms, *word);
         }
@@ -505,16 +281,22 @@ fn board_queries(
 #[async_trait]
 impl QueryExpander for OfflineExpander {
     async fn expand(&self, request: &SearchRequest) -> Result<Expansion, SearchError> {
-        let rules = self.matched_rules(&request.query);
-        let (intent, topics) = self.extract_intent(request, &rules);
-        let (drafts, residual) = self.drafts(request, &intent, &rules, &topics);
+        let (rules, rest) = self.lexicon.extract(&request.query);
+        let mut intent = self.extract_intent(request, &rules);
+        let residual = residual_query(rest);
+        planner::collect_concepts(&mut intent, &rules, residual.as_deref());
+        let drafts = if intent.target_kind == TargetKind::Board {
+            board_queries(&intent, &rules, residual.as_deref())
+        } else {
+            planner::drafts(&intent, request.topic.is_none())
+        };
         let queries = finalize_queries(request, &intent, drafts);
         let mut warnings = Vec::new();
-        if residual.as_deref().is_some_and(|value| {
-            value
-                .chars()
-                .any(|character| ('\u{4e00}'..='\u{9fff}').contains(&character))
-        }) {
+        if intent
+            .concepts
+            .iter()
+            .any(|c| !c.term.is_ascii() && c.variants.is_empty())
+        {
             warnings.push(
                 "部分中文术语未命中离线词典，已保留原始核心词；可通过自定义词典或 AI 扩展补充译法"
                     .to_owned(),
@@ -526,178 +308,15 @@ impl QueryExpander for OfflineExpander {
             warnings,
         })
     }
-}
 
-/// 区分修饰约束（跨平台、本地运行、高性能等）与核心领域概念，避免修饰词喧宾夺主。
-fn alias_from_rules(core_rules: &[&TermRule]) -> Option<String> {
-    core_rules
-        .iter()
-        .find_map(|rule| rule.aliases.first().cloned())
-        .or_else(|| {
-            core_rules
-                .first()
-                .and_then(|rule| rule.english.get(1).cloned())
-        })
-}
-
-fn secondary_from_rules(core_rules: &[&TermRule]) -> Option<String> {
-    core_rules
-        .first()
-        .and_then(|rule| rule.english.get(1).cloned())
-}
-
-/// GitHub 上容易跨领域误召回的短缩写/多义词（如 RTL 同时指硬件寄存器传输级与网页右到左排版，
-/// EDA 同时指电子设计自动化与探索性数据分析，IP 同时指知识产权核与网络 IP 地址）。
-fn is_ambiguous_alias(alias: &str) -> bool {
-    matches!(
-        alias.trim().to_lowercase().as_str(),
-        "rtl" | "eda" | "ip" | "ic" | "cv" | "rl" | "dl" | "qa"
-    )
-}
-
-fn push_alias_draft(
-    expander: &OfflineExpander,
-    drafts: &mut Vec<QueryDraft>,
-    alias: &str,
-    anchor: Option<&String>,
-    broad_scope: &str,
-    strategy: &str,
-) {
-    if alias.trim().is_empty() {
-        return;
+    fn follow_up(
+        &self,
+        request: &SearchRequest,
+        expansion: &Expansion,
+        top: &[&crate::Repository],
+    ) -> Option<crate::ExpandedQuery> {
+        planner::follow_up(request, expansion, top)
     }
-    if is_ambiguous_alias(alias) {
-        if let Some(anchor) = anchor.filter(|value| !value.eq_ignore_ascii_case(alias)) {
-            let pair = vec![anchor.clone(), alias.to_owned()];
-            expander.push_draft(
-                drafts,
-                &pair,
-                "in:name,description",
-                "锚点消歧别名组合召回",
-                true,
-            );
-            return;
-        }
-        let single = vec![alias.to_owned()];
-        expander.push_draft(drafts, &single, "in:name", strategy, false);
-        return;
-    }
-    let single = vec![alias.to_owned()];
-    expander.push_draft(drafts, &single, broad_scope, strategy, true);
-}
-
-fn prioritized_topics(core_rules: &[&TermRule], topics: &[String]) -> Vec<String> {
-    let mut out = Vec::new();
-    for rule in core_rules {
-        if let Some(first) = rule.topics.first() {
-            let clean = sanitize_topic(first);
-            if !clean.is_empty() {
-                push_unique(&mut out, clean);
-            }
-        }
-    }
-    for topic in topics {
-        let clean = sanitize_topic(topic);
-        if !clean.is_empty() {
-            push_unique(&mut out, clean);
-        }
-    }
-    out
-}
-
-fn is_modifier_rule(rule: &TermRule) -> bool {
-    rule.domain.is_none()
-        && rule.languages.is_empty()
-        && (!rule.platforms.is_empty()
-            || matches!(
-                rule.feature.as_deref(),
-                Some(
-                    "high performance"
-                        | "lightweight"
-                        | "real-time processing"
-                        | "local deployment"
-                        | "cross-platform support"
-                )
-            ))
-}
-
-fn longest_matched_trigger(rule: &TermRule, normalized_query: &str) -> String {
-    triggers(rule)
-        .map(|trigger| trigger.trim().to_lowercase())
-        .filter(|trigger| trigger_matches(normalized_query, trigger))
-        .max_by_key(|trigger| trigger.chars().count())
-        .unwrap_or_default()
-}
-
-/// 按触发词具体程度排序核心规则，并剔除被更长词组包含的子串规则（如已有“串口调试”则不再单列“串口”）。
-fn ordered_core_rules<'a>(normalized_query: &str, rules: &[&'a TermRule]) -> Vec<&'a TermRule> {
-    let mut candidates: Vec<(&TermRule, String)> = rules
-        .iter()
-        .filter(|rule| !is_modifier_rule(rule) && !rule.english.is_empty())
-        .map(|rule| (*rule, longest_matched_trigger(rule, normalized_query)))
-        .collect();
-    // sort_by 为稳定排序，触发词等长时保持词典中的先后顺序。
-    candidates.sort_by(|left, right| {
-        let left_domain = usize::from(left.0.domain.is_some());
-        let right_domain = usize::from(right.0.domain.is_some());
-        right_domain
-            .cmp(&left_domain)
-            .then_with(|| right.1.chars().count().cmp(&left.1.chars().count()))
-    });
-
-    let mut selected: Vec<&TermRule> = Vec::new();
-    let mut chosen_triggers: Vec<String> = Vec::new();
-    for (rule, trigger) in candidates {
-        let redundant = !trigger.is_empty()
-            && chosen_triggers
-                .iter()
-                .any(|existing| existing.contains(&trigger));
-        if redundant {
-            continue;
-        }
-        push_unique(&mut chosen_triggers, trigger);
-        selected.push(rule);
-        if selected.len() >= 6 {
-            break;
-        }
-    }
-    selected
-}
-
-fn primary_concepts(
-    normalized_query: &str,
-    rules: &[&TermRule],
-    intent: &QueryIntent,
-    raw_fallback: Option<&str>,
-) -> Vec<String> {
-    let mut terms = Vec::new();
-    for rule in ordered_core_rules(normalized_query, rules) {
-        if let Some(term) = rule.english.first() {
-            push_unique(&mut terms, term);
-        }
-    }
-    if terms.is_empty() {
-        for term in intent.english_terms.iter().take(3) {
-            push_unique(&mut terms, term);
-        }
-    }
-    if terms.is_empty() {
-        if let Some(raw) = raw_fallback {
-            push_unique(&mut terms, raw);
-        }
-    }
-    terms.truncate(3);
-    terms
-}
-
-fn modifier_concepts(rules: &[&TermRule]) -> Vec<String> {
-    let mut terms = Vec::new();
-    for rule in rules.iter().filter(|rule| is_modifier_rule(rule)) {
-        if let Some(term) = rule.english.first() {
-            push_unique(&mut terms, term);
-        }
-    }
-    terms
 }
 
 fn detect_target_kind(query: &str) -> TargetKind {
@@ -739,15 +358,27 @@ fn contains_ascii_word(text: &str, needle: &str) -> bool {
         .any(|token| token == needle)
 }
 
-fn residual_query(query: &str, rules: &[&TermRule]) -> Option<String> {
-    let mut residual = query.to_owned();
-    for rule in rules {
-        for trigger in triggers(rule) {
-            residual = replace_case_insensitive(&residual, trigger);
-        }
-    }
+fn residual_query(mut residual: String) -> Option<String> {
     for filler in [
         "请帮我",
+        "我想找",
+        "想找",
+        "帮忙找",
+        "适用于",
+        "适合",
+        "能不能",
+        "希望",
+        "用来",
+        "支持",
+        "可以",
+        "实现",
+        "最好",
+        "以及",
+        "同时",
+        "我还想搜",
+        "我想搜",
+        "我想艘",
+        "两个一起都要",
         "帮我找",
         "找一个",
         "找一款",
@@ -760,6 +391,7 @@ fn residual_query(query: &str, rules: &[&TermRule]) -> Option<String> {
         "需要",
         "开源方案",
         "开源项目",
+        "开源",
         "编写的",
         "编写",
         "基于",
@@ -775,19 +407,21 @@ fn residual_query(query: &str, rules: &[&TermRule]) -> Option<String> {
     ] {
         residual = residual.replace(filler, " ");
     }
-    let residual = residual
-        .chars()
-        .map(|character| {
-            if "，。！？；、,.!?;:：()（）[]【】".contains(character) {
-                ' '
-            } else {
-                character
-            }
-        })
-        .collect::<String>()
-        .split_whitespace()
-        .collect::<Vec<_>>()
-        .join(" ");
+    let mut separated = String::new();
+    let mut previous = ' ';
+    for c in residual.chars() {
+        // 未登录的料号常与中文连写，保留内部的点号、加号、连字符。
+        if c.is_ascii() != previous.is_ascii() {
+            separated.push(' ');
+        }
+        if c.is_alphanumeric() || matches!(c, '.' | '+' | '#' | '-' | '_') {
+            separated.push(c);
+        } else {
+            separated.push(' ');
+        }
+        previous = c;
+    }
+    let residual = separated.split_whitespace().collect::<Vec<_>>().join(" ");
     let residual = residual.trim();
     if residual.chars().count() >= 2 {
         Some(residual.chars().take(80).collect())
@@ -796,6 +430,7 @@ fn residual_query(query: &str, rules: &[&TermRule]) -> Option<String> {
     }
 }
 
+#[cfg(test)]
 fn replace_case_insensitive(input: &str, needle: &str) -> String {
     let trimmed = needle.trim();
     if trimmed.is_empty() {
@@ -838,7 +473,7 @@ fn replace_case_insensitive(input: &str, needle: &str) -> String {
 }
 
 /// 词边界匹配查找：中文等非 ASCII 走普通子串；纯 ASCII 要求边缘满足字母数字词边界（支持 C++/C#/RISC-V）。
-fn trigger_matches(text: &str, trigger: &str) -> bool {
+pub(super) fn trigger_matches(text: &str, trigger: &str) -> bool {
     let t = trigger.trim();
     if t.is_empty() {
         return false;
@@ -870,25 +505,47 @@ fn find_bounded(haystack: &[u8], needle: &[u8], mut start: usize) -> Option<usiz
 }
 
 fn detect_languages(query: &str) -> Vec<String> {
-    let Ok(token_regex) = Regex::new(r"[A-Za-z][A-Za-z0-9_+#.-]*") else {
-        return Vec::new();
-    };
+    static TOKEN: OnceLock<Regex> = OnceLock::new();
+    let token_regex = TOKEN.get_or_init(|| Regex::new(r"[A-Za-z][A-Za-z0-9_+#.-]*").unwrap());
+    let query = fold_width(query);
     let mut seen = HashSet::new();
     let mut languages = Vec::new();
-    for token in token_regex.find_iter(query).map(|capture| capture.as_str()) {
+    let mut prev = "";
+    for capture in token_regex.find_iter(&query) {
+        let token = capture.as_str().trim_end_matches('.');
+        let previous = prev;
+        prev = token;
         let language = match token.to_ascii_lowercase().as_str() {
             "rust" => Some("Rust"),
             "python" | "python3" => Some("Python"),
             "go" | "golang" => Some("Go"),
             "c++" | "cpp" => Some("C++"),
             "c#" | "csharp" => Some("C#"),
-            "c" => Some("C"),
+            "c" if !matches!(
+                previous.to_ascii_lowercase().as_str(),
+                "usb" | "type" | "objective"
+            ) =>
+            {
+                Some("C")
+            }
             "java" => Some("Java"),
             "javascript" | "js" => Some("JavaScript"),
             "typescript" | "ts" => Some("TypeScript"),
             "kotlin" => Some("Kotlin"),
             "swift" => Some("Swift"),
             "zig" => Some("Zig"),
+            "dart" => Some("Dart"),
+            "scala" => Some("Scala"),
+            "ruby" => Some("Ruby"),
+            "php" => Some("PHP"),
+            "lua" => Some("Lua"),
+            "elixir" => Some("Elixir"),
+            "julia" => Some("Julia"),
+            "haskell" => Some("Haskell"),
+            "matlab" => Some("MATLAB"),
+            "powershell" => Some("PowerShell"),
+            "systemverilog" | "system-verilog" => Some("SystemVerilog"),
+            "verilog" if previous.eq_ignore_ascii_case("system") => Some("SystemVerilog"),
             "verilog" => Some("Verilog"),
             "vhdl" => Some("VHDL"),
             _ => None,
@@ -905,7 +562,7 @@ fn detect_languages(query: &str) -> Vec<String> {
     languages
 }
 
-fn quote_term(term: &str) -> String {
+pub(super) fn quote_term(term: &str) -> String {
     let escaped = term.replace('"', "");
     if escaped.split_whitespace().count() > 1 {
         format!("\"{escaped}\"")
@@ -914,7 +571,7 @@ fn quote_term(term: &str) -> String {
     }
 }
 
-fn sanitize_topic(topic: &str) -> String {
+pub(super) fn sanitize_topic(topic: &str) -> String {
     topic
         .chars()
         .filter(|character| {
@@ -1090,6 +747,143 @@ mod tests {
             detect_languages("Rust编写，兼容 C++ 和 Python"),
             vec!["Rust", "C++", "Python"]
         );
+    }
+
+    #[tokio::test]
+    async fn natural_language_and_product_identifiers_survive_small_budgets() {
+        let expander = OfflineExpander::default();
+        for (text, terms) in [
+            (
+                "我需要一个可以自托管的照片管理和人脸聚类工具",
+                &["photo management", "face clustering", "self hosted"][..],
+            ),
+            (
+                "想找适用于ESP32-S3的电子墨水屏天气站",
+                &["ESP32-S3", "e-paper", "weather station"],
+            ),
+            (
+                "K8s 日志分析 可观测性",
+                &["Kubernetes", "log analysis", "observability"],
+            ),
+            (
+                "本地部署大模型知识库问答 PDF OCR",
+                &[
+                    "large language model",
+                    "RAG",
+                    "PDF",
+                    "OCR",
+                    "local deployment",
+                ],
+            ),
+            (
+                "语音转文字 自动字幕 离线",
+                &["speech recognition", "automatic subtitles", "offline"],
+            ),
+            (
+                "Windows 下能批量重命名和文件去重的工具",
+                &["batch rename", "duplicate files", "Windows"],
+            ),
+            (
+                "STM32F407 USB Type C PCB 原理图",
+                &["STM32F407", "USB-C", "PCB", "schematic"],
+            ),
+            (
+                "RAG 多路召回 语义检索 重排序",
+                &[
+                    "RAG",
+                    "multi query retrieval",
+                    "semantic search",
+                    "reranking",
+                ],
+            ),
+            (
+                "Ｒｕｓｔ 写的跨平台剪贴板历史管理器",
+                &["clipboard manager", "cross-platform"],
+            ),
+            (
+                "跨平台 支持 WebDAV 的双向同步笔记",
+                &[
+                    "WebDAV",
+                    "bidirectional sync",
+                    "note taking",
+                    "cross-platform",
+                ],
+            ),
+            ("请推荐 PDF 阅读器", &["PDF viewer"]),
+        ] {
+            let mut req = SearchRequest::new(text);
+            req.max_queries = 3;
+            let out = expander.expand(&req).await.unwrap();
+            assert_eq!(
+                out.intent
+                    .concepts
+                    .iter()
+                    .map(|c| c.term.as_str())
+                    .collect::<Vec<_>>(),
+                terms,
+                "{text}"
+            );
+            assert_eq!(out.queries.len(), 3);
+            assert!(out.warnings.is_empty(), "{text}");
+            for term in terms {
+                assert!(
+                    out.queries.iter().any(|q| q.query.contains(term)),
+                    "{text}: {term}"
+                );
+            }
+            if text.contains("Ｒｕｓｔ") {
+                assert!(out
+                    .queries
+                    .iter()
+                    .all(|q| q.query.contains("language:Rust")));
+            } else {
+                assert!(out.intent.languages.is_empty(), "{text}");
+            }
+        }
+    }
+
+    #[tokio::test]
+    async fn mixed_board_query_rotates_interfaces_without_losing_part_or_tool() {
+        let result = OfflineExpander::default()
+            .expand(&SearchRequest::new(
+                "基于FPGA的 DDR3 PCIe Artix-7 XC7A100T KiCad 电路图和 PCB",
+            ))
+            .await
+            .unwrap();
+        assert!(result
+            .queries
+            .iter()
+            .all(|q| q.query.contains("XC7A100T") && q.query.contains("KiCad")));
+        for term in ["FPGA", "DDR3", "Artix-7", "PCIe"] {
+            assert!(result.queries.iter().any(|q| q.query.contains(term)));
+        }
+    }
+
+    #[tokio::test]
+    async fn custom_terms_win_and_explicit_topic_cannot_erase_the_core() {
+        let expander = OfflineExpander::new(Dictionary {
+            terms: vec![TermRule {
+                triggers: vec!["照片管理".into()],
+                english: vec!["private albums".into()],
+                topics: vec!["other".into()],
+                ..TermRule::default()
+            }],
+        });
+        let mut req = SearchRequest::new("照片管理");
+        req.topic = Some("gallery".into());
+        req.include_forks = true;
+        let out = expander.expand(&req).await.unwrap();
+        assert_eq!(out.intent.concepts[0].term, "private albums");
+        assert!(out
+            .queries
+            .iter()
+            .all(|q| q.query.matches("topic:").count() == 1
+                && q.query.contains("topic:gallery")
+                && q.query.contains("fork:true")));
+        assert!(out
+            .queries
+            .iter()
+            .any(|q| q.query.starts_with("private albums in:")));
     }
 
     #[tokio::test]

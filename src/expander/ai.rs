@@ -115,6 +115,15 @@ queries 给出 3 到 6 个有策略差异的 GitHub 仓库搜索语句，可使�
 
 #[async_trait]
 impl QueryExpander for AiExpander {
+    fn follow_up(
+        &self,
+        request: &SearchRequest,
+        expansion: &Expansion,
+        top: &[&crate::Repository],
+    ) -> Option<crate::ExpandedQuery> {
+        self.offline.follow_up(request, expansion, top)
+    }
+
     async fn expand(&self, request: &SearchRequest) -> Result<Expansion, SearchError> {
         let mut expansion = self.offline.expand(request).await?;
         if !self.config.enabled {
@@ -185,12 +194,18 @@ impl QueryExpander for AiExpander {
                         query.terms.clone(),
                     )
                 });
-                // 板卡查询先保留双语交集和工程格式，避免 AI 填满预算后丢失硬件锚点。
+                // 先保留精确交集，再交替插入 AI 和离线查询，避免一种来源独占预算。
                 let mut drafts = Vec::new();
-                if expansion.intent.target_kind == crate::TargetKind::Board {
-                    drafts.extend(offline.by_ref().take(3));
+                let reserved = if expansion.intent.target_kind == crate::TargetKind::Board {
+                    3
+                } else {
+                    1
+                };
+                drafts.extend(offline.by_ref().take(reserved));
+                for draft in ai_drafts {
+                    drafts.push(draft);
+                    drafts.extend(offline.next());
                 }
-                drafts.extend(ai_drafts);
                 drafts.extend(offline);
                 expansion.queries = finalize_queries(request, &expansion.intent, drafts);
                 expansion

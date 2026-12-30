@@ -1,0 +1,511 @@
+# 扩展词典与 technical_terms.txt 使用同一格式。相关技术不默认作为等价触发词。
+[personal software]
+照片管理,相册管理,图片管理,相片管理,照片管理器|photo management|photo manager,photo organizer|photo-management
+私有相册,云相册,在线相册,网络相册,电子相册|photo gallery|photo album|photo-gallery
+相似图片,图片去重,照片去重,重复照片|duplicate images|duplicate photos,image deduplication|image-deduplication
+人脸聚类|face clustering|facial clustering|face-clustering
+图片压缩,图像压缩|image compression|image optimizer|image-compression
+图片转换,图像格式转换|image converter|image conversion|image-converter
+批量重命名,批量改名,文件重命名,批量更名,批量给文件重命名,批量修改文件名|batch rename|bulk rename,file renamer|batch-rename
+文件去重,重复文件,重复文件查找,查找重复文件|duplicate files|duplicate file finder,file deduplication|duplicate-files
+文件对比,文件比较,文本对比|file comparison|diff tool|diff
+文件预览,快速预览|file preview|quick look|file-preview
+文件压缩,压缩解压,解压缩|file compression|file archiver|compression
+目录同步,双向同步,双向文件同步|bidirectional sync|two way sync,file sync|file-sync
+增量备份,差异备份|incremental backup|snapshot backup|backup
+网盘,云盘,个人云存储,云存储|cloud storage|cloud drive|cloud-storage
+局域网传输,局域网文件传输,局域网共享|LAN file sharing|local file transfer|file-sharing
+文件分享,文件共享|file sharing|file server|file-sharing
+文件索引,目录索引|file indexing|file indexer|file-indexing
+远程桌面,远控桌面|remote desktop|remote display|remote-desktop
+远程协助,远程支持|remote support|remote assistance|remote-support
+屏幕共享,共享屏幕|screen sharing|screenshare|screen-sharing
+投屏,屏幕镜像|screen mirroring|screencast|screen-mirroring
+窗口管理,窗口管理器|window manager|tiling window manager|window-manager
+应用启动器,快速启动,程序启动器|app launcher|application launcher|launcher
+快捷键,热键,键盘快捷键|hotkeys|keyboard shortcuts|hotkeys
+键盘映射,改键|key remapping|keyboard remapper|key-remapping
+鼠标手势|mouse gestures|gesture recognition|mouse-gestures
+自动化脚本,桌面自动化|desktop automation|GUI automation|desktop-automation
+文本扩展,短语输入|text expander|text expansion|text-expander
+输入法,输入法引擎|input method|IME|input-method
+中文输入法,拼音输入法|Chinese input method|pinyin IME|pinyin
+拼音转换,汉字转拼音|pinyin|Chinese romanization|pinyin
+翻译工具,划词翻译,桌面翻译|translator|translation tool|translator
+截图翻译,屏幕翻译|screen translator|OCR translation|screen-translator
+划词取词,词典软件,离线词典|dictionary app|dictionary lookup|dictionary
+时间追踪,时间跟踪,工时统计|time tracking|time tracker|time-tracking
+番茄钟,番茄工作法|pomodoro|pomodoro timer|pomodoro
+习惯追踪,习惯打卡|habit tracker|habit tracking|habit-tracker
+日程管理,日历,日程表|calendar|calendar app|calendar
+待办清单,待办列表,待办,任务清单|todo list|task list|todo
+看板管理,任务看板,敏捷看板|Kanban|kanban board|kanban
+书签管理,收藏夹管理,网址收藏|bookmark manager|bookmarking|bookmark-manager
+稍后阅读,阅读清单|read later|read it later|read-later
+RSS阅读器,订阅阅读器,资讯聚合,新闻聚合,RSS订阅|RSS reader|feed reader,feed aggregator|rss-reader
+日记软件,日记本,写日记|journal app|diary|journal
+双链笔记,双向链接|backlinks|bidirectional links|backlinks
+知识库,知识管理系统,个人知识库,企业知识库|knowledge base|knowledge management|knowledge-base
+团队协作,团队合作|team collaboration|collaboration platform|collaboration
+协同编辑,协作编辑,多人编辑,协同文档|collaborative editing|real time collaboration|collaborative-editing
+富文本编辑器,富文本|rich text editor|WYSIWYG editor|rich-text-editor
+Markdown编辑器,Markdown 编辑器|Markdown editor|Markdown editing|markdown-editor
+公式编辑器,数学公式|math editor|equation editor|math-editor
+PDF编辑,PDF编辑器|PDF editor|PDF editing|pdf-editor
+PDF合并,合并PDF|PDF merge|merge PDF|pdf-merge
+PDF拆分,拆分PDF|PDF split|split PDF|pdf-split
+PDF阅读器,PDF查看器|PDF viewer|PDF reader|pdf-viewer
+PDF解析,PDF提取|PDF parser|PDF extraction|pdf-parser
+PDF转Markdown,PDF 转 Markdown|PDF to Markdown|pdf2md|pdf-to-markdown
+文档翻译,PDF翻译|document translation|PDF translation|document-translation
+文献管理,论文管理,参考文献管理|reference manager|citation manager,bibliography|reference-manager
+文献检索,论文搜索|academic search|paper search|academic-search
+幻灯片,演示文稿,PPT制作|presentation|slides|presentation
+流程图,流程图编辑器|flowchart|flow diagram|flowchart
+时序图,序列图|sequence diagram|UML sequence|sequence-diagram
+架构图,系统架构图|architecture diagram|system diagram|architecture-diagram
+图床,图片托管|image hosting|image upload|image-hosting
+短链接,短网址,短链服务|URL shortener|short links|url-shortener
+下载器,下载管理,下载工具|download manager|downloader|download-manager
+音乐播放器,音频播放器|music player|audio player|music-player
+视频播放器,影音播放器|video player|media player|video-player
+媒体服务器,影音库,影视库|media server|media library|media-server
+音乐服务器,音乐流媒体|music server|music streaming|music-server
+播客,播客客户端|podcast|podcast player|podcast
+漫画阅读器,漫画管理|comic reader|manga reader|manga-reader
+字体管理,字体预览|font manager|font viewer|font-manager
+字体渲染,文字渲染|font rendering|text rendering|font-rendering
+[enterprise applications]
+记账,记账软件,个人财务,收支管理|personal finance|expense tracker,budgeting|personal-finance
+复式记账,会计软件|accounting|double entry bookkeeping|accounting
+发票管理,开票系统|invoicing|invoice management|invoicing
+库存管理,进销存,库存系统|inventory management|stock management|inventory-management
+仓库管理系统,仓储管理,WMS|warehouse management|WMS|warehouse-management
+订单管理,订单系统|order management|order tracking|order-management
+客户关系管理,客户管理|CRM|customer relationship management|crm
+企业资源计划,企业管理系统|ERP|enterprise resource planning|erp
+人力资源管理,人事管理|HR management|HRMS|hrms
+考勤,考勤管理|attendance system|time attendance|attendance
+工单系统,客服系统|helpdesk|ticketing system|helpdesk
+在线客服,客服聊天|live chat|customer support chat|live-chat
+预约系统,预订系统|booking system|appointment scheduling|booking
+收银系统,收银台|point of sale|POS system|point-of-sale
+资产管理,固定资产管理|asset management|asset tracking|asset-management
+数字资产管理,素材管理|digital asset management|media asset management|digital-asset-management
+表单生成器,表单设计器,在线表单|form builder|form generator|form-builder
+问卷调查,问卷系统|survey|questionnaire|survey
+电子签名,电子签章|electronic signature|e-signature|esignature
+审批流,业务流程管理|business process management|BPMN|bpmn
+商业智能,BI报表|business intelligence|BI dashboard|business-intelligence
+报表生成,报表工具|report generator|reporting engine|reporting
+财务报表,财务分析|financial analysis|financial reporting|financial-analysis
+股票行情,行情数据,金融数据|market data|stock data|market-data
+策略回测,量化回测,回测框架,回测|backtesting|backtest|backtesting
+投资组合管理,资产配置|portfolio management|portfolio optimization|portfolio-management
+学习管理系统,在线教育,网课系统|LMS|learning management system|lms
+在线考试,考试系统,题库系统|online exam|quiz system|online-exam
+间隔重复,记忆卡片,闪卡|spaced repetition|flashcards|spaced-repetition
+背单词,单词记忆|vocabulary learning|vocabulary trainer|vocabulary
+语言学习,外语学习|language learning|language practice|language-learning
+在线判题,编程评测|online judge|programming contest|online-judge
+家谱,族谱|genealogy|family tree|genealogy
+食谱管理,菜谱管理|recipe manager|recipe book|recipe-manager
+[system integration]
+WebDAV协议|WebDAV|WebDAV client|webdav
+CalDAV协议|CalDAV|calendar sync|caldav
+CardDAV协议|CardDAV|contact sync|carddav
+文件共享协议,SMB协议|SMB|CIFS|smb
+网络文件系统|NFS|network file system|nfs
+S3兼容,兼容S3,Amazon S3|S3 compatible|S3 storage|s3
+家庭服务器,家庭实验室|homelab|home server|homelab
+家庭助理,HomeAssistant|Home Assistant|homeassistant|home-assistant
+家庭能源管理|home energy management|energy monitor|energy-monitor
+智能网关,物联网网关|IoT gateway|smart gateway|iot-gateway
+温湿度,温湿度传感器|temperature humidity|humidity sensor|temperature-sensor
+气象站,天气站,气象监测|weather station|weather monitoring|weather-station
+天气预报,天气查询|weather forecast|weather app|weather
+空气质量,空气检测|air quality|air quality monitor|air-quality
+智能电表,智能插座计量|smart meter|power meter|smart-meter
+智能照明,智能灯|smart lighting|smart light|smart-lighting
+智能开关,无线开关|smart switch|IoT switch|smart-switch
+红外遥控,红外遥控器|IR remote|infrared remote|ir-remote
+电子纸,电子墨水屏,墨水屏,电子纸屏,e-ink,epaper|e-paper|e-ink,epaper|e-paper
+机械键盘,自制键盘|mechanical keyboard|custom keyboard|mechanical-keyboard
+分体键盘,分离式键盘|split keyboard|split ergo keyboard|split-keyboard
+键盘固件|keyboard firmware|QMK firmware|keyboard-firmware
+键盘矩阵|keyboard matrix|key matrix|keyboard-matrix
+宏键盘,快捷键盘|macropad|macro keyboard|macropad
+可编程灯带,RGB灯带,幻彩灯带|LED strip|addressable LEDs|led-strip
+点阵屏,LED点阵|LED matrix|dot matrix display|led-matrix
+像素时钟,数字时钟|digital clock|LED clock|digital-clock
+智能手表|smartwatch|smart watch|smartwatch
+智能音箱|smart speaker|voice assistant|smart-speaker
+智能窗帘|smart blinds|smart curtain|smart-blinds
+自动浇水,智能灌溉|automatic watering|irrigation controller|irrigation
+水族箱,鱼缸控制|aquarium controller|aquarium automation|aquarium
+[retrieval and language models]
+多路召回,多路检索|multi query retrieval|multi retriever,hybrid retrieval|information-retrieval
+检索融合,排序融合,倒数排名融合,RRF|reciprocal rank fusion|RRF|rank-fusion
+稀疏检索,关键词检索|sparse retrieval|lexical search,BM25|information-retrieval
+稠密检索,密集检索|dense retrieval|dense passage retrieval|dense-retrieval
+近似最近邻,近似近邻搜索|approximate nearest neighbor|ANN search|approximate-nearest-neighbor
+倒排索引|inverted index|inverted file|inverted-index
+模糊搜索,模糊匹配,模糊查找|fuzzy search|fuzzy matching|fuzzy-search
+查询扩展,查询拓展|query expansion|search term expansion|query-expansion
+查询改写,问题改写|query rewriting|query reformulation|query-rewriting
+拼写纠错,拼写检查|spell checker|spelling correction|spell-check
+拼音搜索,拼音检索|pinyin search|pinyin matching|pinyin-search
+语义相似度,文本相似度|semantic similarity|sentence similarity|semantic-similarity
+文本聚类,文档聚类|text clustering|document clustering|text-clustering
+文本摘要,自动摘要,文本总结,文章摘要|text summarization|summarization|text-summarization
+信息抽取,信息提取|information extraction|entity extraction|information-extraction
+关键词提取,关键词抽取|keyword extraction|keyphrase extraction|keyword-extraction
+关系抽取|relation extraction|relationship extraction|relation-extraction
+文档问答,PDF问答,文档对话|document QA|chat with documents,chat PDF|document-question-answering
+文档分块,文本分块,文本切片|text chunking|text splitter|chunking
+版面分析,文档布局分析|document layout analysis|layout detection|document-layout-analysis
+手写识别,手写文字识别|handwriting recognition|handwritten text recognition|handwriting-recognition
+公式识别,数学公式识别|math OCR|formula recognition|math-ocr
+图谱检索,图谱问答,图RAG,Graph RAG|GraphRAG|graph RAG|graphrag
+本地大模型,本地LLM|local LLM|offline LLM|local-llm
+大模型网关,模型网关|LLM gateway|AI gateway|llm-gateway
+大模型评测,模型评估,模型评测|LLM evaluation|LLM benchmark|llm-evaluation
+智能体记忆,长期记忆|agent memory|long term memory|agent-memory
+编程助手,代码助手,AI编程助手|coding assistant|AI code assistant|coding-assistant
+编程智能体,代码智能体|coding agent|code agent|coding-agent
+MCP服务器,MCP服务端,MCP Server|MCP server|model context protocol server|mcp-server
+MCP客户端,MCP Client|MCP client|model context protocol client|mcp-client
+提示词管理,提示管理|prompt management|prompt manager|prompt-management
+提示词,提示模板|prompt template|prompts|prompts
+结构化输出,约束解码|structured output|constrained generation|structured-output
+视觉语言模型,图文大模型,VLM|vision language model|VLM|vision-language-model
+视觉问答,图像问答,VQA|visual question answering|VQA|visual-question-answering
+图像描述,图片描述|image captioning|image caption|image-captioning
+模型压缩|model compression|network compression|model-compression
+低秩适配,参数高效微调,PEFT|parameter efficient fine tuning|PEFT,LoRA fine tuning|peft
+混合专家,混合专家模型,MoE模型|mixture of experts|MoE|mixture-of-experts
+注意力机制,自注意力|attention mechanism|self attention|attention
+对比学习|contrastive learning|contrastive loss|contrastive-learning
+自监督学习|self supervised learning|self supervision|self-supervised-learning
+联邦学习|federated learning|federated training|federated-learning
+图神经网络,GNN|graph neural network|GNN|graph-neural-networks
+异常检测,异常值检测|anomaly detection|outlier detection|anomaly-detection
+时间序列分析,时序分析模型|time series analysis|time series|time-series-analysis
+数据增强|data augmentation|augmentation|data-augmentation
+数据集管理|dataset management|dataset manager|dataset-management
+实验跟踪,实验管理|experiment tracking|experiment management|experiment-tracking
+超参数调优,超参搜索|hyperparameter optimization|hyperparameter tuning|hyperparameter-optimization
+分布式推理|distributed inference|parallel inference|distributed-inference
+推测解码|speculative decoding|speculative sampling|speculative-decoding
+模型转换|model conversion|model converter|model-conversion
+模型部署|model deployment|model serving|model-deployment
+推理加速,推理优化|inference optimization|fast inference|inference-optimization
+通义千问,千问|Qwen|Qwen models|qwen
+深度求索|DeepSeek|DeepSeek models|deepseek
+智谱清言,智谱大模型|ChatGLM|GLM model|chatglm
+[media processing]
+视频抽帧,提取视频帧|frame extraction|video frames|video-processing
+视频插帧,运动插帧|frame interpolation|video interpolation|frame-interpolation
+视频去抖,视频稳像,视频防抖|video stabilization|video stabilizer|video-stabilization
+视频压缩|video compression|video compressor|video-compression
+视频拼接,视频合并|video concatenation|merge videos|video-editing
+视频下载,视频下载器|video downloader|video download|video-downloader
+视频播放器内核|playback engine|video playback|video-player
+直播推流,直播系统,网络直播|live streaming|live stream|live-streaming
+流媒体服务器,流媒体服务|streaming server|media streaming server|streaming-server
+字幕翻译,双语字幕|subtitle translation|subtitle translator|subtitle-translation
+实时字幕,实时转写|live transcription|live captions|live-transcription
+字幕编辑,字幕编辑器|subtitle editor|subtitle editing|subtitle-editor
+音频剪辑,音频编辑|audio editor|audio editing|audio-editor
+音频分离,人声分离,伴奏分离|source separation|vocal separation|source-separation
+声音分类,音频分类|audio classification|sound classification|audio-classification
+音乐识别,听歌识曲|music recognition|audio fingerprinting|music-recognition
+回声消除,回音消除|echo cancellation|acoustic echo cancellation|echo-cancellation
+语音助手,语音交互|voice assistant|speech assistant|voice-assistant
+语音翻译|speech translation|voice translation|speech-translation
+会议纪要,会议总结|meeting notes|meeting summarizer|meeting-notes
+会议转录,会议转写|meeting transcription|meeting transcript|meeting-transcription
+音频可视化,音乐可视化|audio visualizer|music visualization|audio-visualizer
+音频编解码,音频编码|audio codec|audio encoder|audio-codec
+音频采集,录音工具|audio capture|audio recorder|audio-recording
+采样率转换,重采样|resampling|sample rate conversion|resampling
+音频均衡器,均衡器|equalizer|audio EQ|equalizer
+混音器,混音台|audio mixer|mixing console|audio-mixer
+图像配准,影像配准|image registration|image alignment|image-registration
+图像拼接,全景拼接|image stitching|panorama stitching|image-stitching
+图像修复,照片修复|image restoration|image inpainting|image-restoration
+图像增强,画质增强|image enhancement|image processing|image-enhancement
+边缘检测,轮廓检测|edge detection|edge detector|edge-detection
+背景去除,抠图,去背景|background removal|image matting|background-removal
+相机标定,摄像头标定|camera calibration|camera intrinsics|camera-calibration
+双目视觉,双目测距|stereo vision|stereo matching|stereo-vision
+光流法,光流估计,光流|optical flow|optical flow estimation|optical-flow
+特征匹配,图像匹配|feature matching|image matching|feature-matching
+缺陷检测,工业质检|defect detection|visual inspection|defect-detection
+实例分割|instance segmentation|instance masks|instance-segmentation
+图像检索,以图搜图,图片搜索|image retrieval|image search|image-retrieval
+视觉里程计|visual odometry|visual SLAM|visual-odometry
+视觉惯性里程计,视觉惯导|visual inertial odometry|VIO|visual-inertial-odometry
+三维高斯,高斯泼溅,3DGS|Gaussian splatting|3DGS|gaussian-splatting
+神经辐射场|NeRF|neural radiance fields|nerf
+[programming tools]
+代码搜索,代码检索|code search|code indexing|code-search
+代码导航,源码导航|code navigation|source browser|code-navigation
+代码格式化,格式化代码|code formatter|code formatting|code-formatter
+代码片段管理,代码片段|code snippets|snippet manager|code-snippets
+代码覆盖率,测试覆盖率|code coverage|test coverage|code-coverage
+代码重构,重构工具|refactoring|code refactoring|refactoring
+依赖分析,依赖关系图|dependency graph|dependency analysis|dependency-graph
+语法高亮|syntax highlighting|syntax highlighter|syntax-highlighting
+抽象语法树,AST解析|abstract syntax tree|AST parser|ast
+语法分析器,语法解析,解析器生成器|parser generator|parsing|parser-generator
+语言服务器协议,语言服务协议,LSP|language server protocol|language server,LSP|language-server-protocol
+即时编译,JIT编译|JIT compiler|just in time compiler|jit
+交叉编译|cross compilation|cross compiler|cross-compilation
+编译工具链,工具链|toolchain|compiler toolchain|toolchain
+构建加速,编译缓存|build cache|compiler cache|build-cache
+热重载,热更新|hot reload|live reload|hot-reload
+插件系统,插件框架|plugin system|plugin framework|plugin-system
+正则表达式,正则匹配|regular expression|regex|regex
+并发编程,并行编程|concurrency|parallel programming|concurrency
+异步运行时,异步框架|async runtime|asynchronous runtime|async-runtime
+协程,协程库|coroutines|coroutine library|coroutines
+线程池|thread pool|threadpool|thread-pool
+无锁队列|lock free queue|concurrent queue|lock-free
+内存池|memory pool|pool allocator|memory-pool
+垃圾回收,垃圾收集|garbage collection|garbage collector|garbage-collection
+内存分析,内存检测|memory profiler|memory profiling|memory-profiler
+日志库,日志框架,日志记录|logging library|logger|logging
+命令行参数,参数解析|argument parser|CLI parser|argument-parser
+配置管理,配置中心|configuration management|config server|configuration-management
+接口测试,API测试|API testing|API client|api-testing
+接口文档,API文档|API documentation|OpenAPI|api-documentation
+模拟服务,接口模拟|mock server|API mock|mock-server
+压力测试,负载测试|load testing|stress testing|load-testing
+快照测试|snapshot testing|snapshot tests|snapshot-testing
+属性测试,基于属性的测试|property based testing|property testing|property-based-testing
+持续部署,自动发布|continuous deployment|release automation|continuous-deployment
+版本发布,发布管理|release management|release tool|release-management
+变更日志,更新日志|changelog|release notes|changelog
+代码托管,Git服务器|Git server|Git hosting|git-server
+Git可视化,提交历史|Git history|Git graph|git-visualization
+Git工作流,Git钩子|Git hooks|pre commit hooks|git-hooks
+GitHub工作流,GitHub Actions|GitHub Actions|GitHub workflow|github-actions
+开发环境,开发容器|development environment|devcontainer|development-environment
+终端复用,终端复用器|terminal multiplexer|tmux|terminal-multiplexer
+终端美化,终端提示符|shell prompt|terminal prompt|shell-prompt
+点文件配置,配置文件管理|dotfiles|dotfiles manager|dotfiles
+编辑器插件|editor plugin|editor extension|editor-plugin
+Vim插件|Vim plugin|vimscript|vim-plugin
+Neovim插件,nvim插件|Neovim plugin|nvim plugin|neovim-plugin
+JetBrains插件,IDEA插件|IntelliJ plugin|JetBrains plugin|intellij-plugin
+静态网站,静态网页|static website|static site|static-site
+网站生成器|website builder|site builder|website-builder
+落地页,着陆页|landing page|landing page template|landing-page
+个人主页,作品集网站|portfolio website|personal website|portfolio-website
+简历生成,简历制作|resume builder|CV generator|resume-builder
+文档网站,文档站点|documentation site|docs site|documentation-site
+在线编辑器,网页编辑器|web editor|online editor|web-editor
+数据表格,表格组件|data grid|data table|data-grid
+图表库,图表组件|chart library|charting|charts
+表单验证,表单校验|form validation|form validator|form-validation
+状态管理|state management|state container|state-management
+服务端渲染,服务器端渲染|server side rendering|SSR|ssr
+响应式设计,响应式布局|responsive design|responsive layout|responsive-design
+渐进式应用,渐进式网页应用|progressive web app|PWA|pwa
+微信小程序,微信小程序开发|WeChat mini program|miniprogram|wechat-miniprogram
+小程序框架,跨端开发|cross platform framework|mini program framework|cross-platform
+移动应用,移动端开发,手机应用|mobile app|mobile application|mobile-app
+安卓开发,Android开发|Android development|Android SDK|android-development
+桌面客户端,桌面端|desktop client|desktop app|desktop-client
+图形用户界面,GUI框架,GUI库|GUI toolkit|GUI framework|gui
+无障碍,可访问性|accessibility|a11y|accessibility
+多语言翻译,本地化工具|localization|translation management|localization
+[digital systems]
+异步串口,串口通信,串口通讯,串行通信|UART|serial communication,serial port|uart
+串口绘图,串口波形|serial plotter|serial graph|serial-plotter
+串口转发,串口桥接|serial bridge|serial forwarder|serial-bridge
+虚拟串口,虚拟串行端口|virtual serial port|virtual COM port|virtual-serial-port
+串口协议|serial protocol|serial communication protocol|serial-protocol
+波形发生器,信号发生器|signal generator|waveform generator|signal-generator
+函数发生器|function generator|arbitrary waveform generator|function-generator
+频率计,频率测量|frequency counter|frequency meter|frequency-counter
+万用表,数字万用表|multimeter|digital multimeter|multimeter
+电源设计,电源模块|power supply|power supply design|power-supply
+线性稳压器,低压差稳压器|LDO|linear regulator|ldo
+升压电源,升压转换器|boost converter|step up converter|boost-converter
+逆变器|power inverter|inverter|inverter
+电机驱动器,电机驱动板|motor driver|motor controller|motor-driver
+步进电机驱动|stepper driver|stepper motor driver|stepper-motor-driver
+矢量控制,磁场定向控制|FOC|field oriented control|foc
+闭环控制,反馈控制|closed loop control|feedback control|control-systems
+PID控制,PID控制器|PID controller|PID control|pid-controller
+模型预测控制|model predictive control|MPC controller|model-predictive-control
+数字滤波器,数字滤波,滤波器|digital filter|DSP filter|digital-filter
+IIR滤波器,IIR,无限冲激响应|IIR filter|infinite impulse response|iir-filter
+卡尔曼滤波,卡尔曼滤波器|Kalman filter|Kalman filtering|kalman-filter
+扩展卡尔曼滤波,扩展卡尔曼滤波器|extended Kalman filter|EKF|ekf
+低通滤波,低通滤波器|low pass filter|lowpass filter|low-pass-filter
+自适应滤波,自适应滤波器|adaptive filter|adaptive filtering|adaptive-filter
+小波变换,小波分析|wavelet transform|wavelets|wavelet
+快速傅里叶逆变换,逆快速傅里叶变换|IFFT|inverse FFT|ifft
+锁相环,数字锁相环|PLL|phase locked loop|pll
+时钟发生器,时钟芯片|clock generator|clock synthesizer|clock-generator
+直接数字频率合成,直接数字合成|direct digital synthesis|DDS synthesizer|dds
+脉宽调制,脉冲宽度调制|PWM|pulse width modulation|pwm
+数控振荡器|NCO|numerically controlled oscillator|nco
+定点运算,定点数|fixed point|fixed point arithmetic|fixed-point
+浮点运算,浮点单元|floating point|FPU|floating-point
+矩阵乘法,矩阵乘|matrix multiplication|GEMM|matrix-multiplication
+神经网络处理器,神经网络加速芯片|NPU|neural processing unit|npu
+卷积神经网络,卷积网络|CNN|convolutional neural network|cnn
+图形处理器,GPU加速|GPU|GPU acceleration|gpu
+图像信号处理,图像信号处理器|image signal processor|ISP pipeline,image signal processing|image-signal-processing
+视频采集卡,视频采集|video capture|capture card|video-capture
+采集卡,数据采集卡|DAQ board|data acquisition card|daq
+数据记录仪,数据记录器|data logger|datalogger|data-logger
+千兆以太网,千兆网|Gigabit Ethernet|GbE|gigabit-ethernet
+以太网控制器,以太网MAC|Ethernet MAC|Ethernet controller|ethernet-mac
+网络协议栈,协议栈,TCP/IP协议栈|TCP/IP stack|TCP IP stack|tcp-ip
+高速串行接口,串并转换器|SerDes|serializer deserializer|serdes
+AXI4-Stream,AXI Stream,AXIS总线|AXI stream|AXI4 Stream|axi-stream
+AXI4-Lite,AXI Lite|AXI Lite|AXI4 Lite|axi-lite
+PCIe端点,PCIe Endpoint|PCIe endpoint|PCI Express endpoint|pcie
+双口RAM,双端口存储器|dual port RAM|dual port memory|dual-port-ram
+同步FIFO,同步 FIFO|synchronous FIFO|sync FIFO|fifo
+状态机,有限状态机|finite state machine|FSM,state machine|finite-state-machine
+处理器核,CPU核,处理器设计|CPU core|processor design|cpu
+流水线处理器,流水线CPU|pipelined CPU|pipeline processor|cpu-design
+指令集模拟器|instruction set simulator|ISA simulator|isa-simulator
+分支预测,分支预测器|branch prediction|branch predictor|branch-prediction
+缓存一致性|cache coherence|cache coherency|cache-coherence
+片上网络,片上互联|network on chip|NoC|network-on-chip
+开源芯片,开源硅|open silicon|open source silicon|open-silicon
+芯片设计,集成电路设计|IC design|chip design|ic-design
+专用集成电路,数字芯片|ASIC|application specific integrated circuit|asic
+物理设计,后端物理设计|physical design|physical implementation|physical-design
+布局布线工具,自动布局布线|place and route|placement and routing|place-and-route
+时序仿真|timing simulation|gate level simulation|timing-simulation
+功能仿真,行为级仿真|behavioral simulation|functional simulation|simulation
+协同仿真,联合仿真|co-simulation|cosimulation|cosimulation
+硬件描述语言|HDL|hardware description language|hdl
+寄存器传输级,RTL设计|RTL design|register transfer level|rtl-design
+数字电路,数字逻辑|digital logic|digital circuits|digital-logic
+硬件设计,硬件工程|hardware design|open hardware|hardware-design
+多层板,多层PCB|multilayer PCB|multi layer PCB|pcb
+电路设计,电子电路|circuit design|electronic circuit|circuit-design
+电路图绘制,原理图编辑器|schematic editor|schematic capture|schematic-editor
+封装设计,PCB封装|PCB footprint|footprints|pcb-footprints
+设计规则检查,DRC检查|design rule check|DRC|drc
+[firmware]
+ESP32S3,ESP32 S3|ESP32-S3|ESP32S3|esp32-s3
+ESP32C3,ESP32 C3|ESP32-C3|ESP32C3|esp32-c3
+ESP32C6,ESP32 C6|ESP32-C6|ESP32C6|esp32-c6
+ESP32S2,ESP32 S2|ESP32-S2|ESP32S2|esp32-s2
+树莓派5,树莓派 5,RPi5|Raspberry Pi 5|RPi5|raspberry-pi-5
+树莓派4,树莓派 4,RPi4|Raspberry Pi 4|RPi4|raspberry-pi-4
+沁恒,沁恒微电子|WCH|WCH MCU|wch
+嘉楠,勘智|Kendryte|Kendryte AI|kendryte
+全志,全志科技|Allwinner|Allwinner SoC|allwinner
+迈来芯,迈来芯半导体|Melexis|Melexis sensor|melexis
+裸机开发,裸机,无操作系统|bare metal|baremetal|bare-metal
+板级支持包,板级支持|BSP|board support package|bsp
+硬件抽象层|HAL|hardware abstraction layer|hal
+嵌入式开发,嵌入式系统|embedded systems|embedded development|embedded-systems
+设备驱动,设备驱动程序|device driver|hardware driver|device-driver
+内核驱动,内核模块|kernel module|kernel driver|kernel-module
+Linux驱动,Linux 驱动|Linux driver|Linux kernel driver|linux-driver
+启动程序,系统引导|boot loader|bootloader|bootloader
+文件系统|file system|filesystem|filesystem
+实时内核|real time kernel|RTOS kernel|rtos
+实时时钟,时钟模块|RTC|real time clock|rtc
+显示屏,液晶屏,液晶显示屏|LCD|LCD display|lcd
+触摸屏,触控屏|touchscreen|touch panel|touchscreen
+有机发光二极管,OLED屏幕|OLED|OLED display|oled
+固件开发|firmware development|embedded firmware|firmware
+嵌入式图形界面,嵌入式GUI|embedded GUI|embedded graphics|embedded-gui
+电子设计,电子制作|electronics|DIY electronics|electronics
+四足机器人,机器狗|quadruped robot|robot dog|quadruped-robot
+移动机器人,轮式机器人|mobile robot|mobile robotics|mobile-robot
+自动导航,自主导航|autonomous navigation|robot navigation|robot-navigation
+避障,障碍物躲避|obstacle avoidance|collision avoidance|obstacle-avoidance
+轨迹规划,轨迹生成|trajectory planning|trajectory generation|trajectory-planning
+传感器融合,多传感器融合|sensor fusion|multisensor fusion|sensor-fusion
+运动学逆解,逆运动学|inverse kinematics|IK solver|inverse-kinematics
+运动学,正运动学|kinematics|forward kinematics|kinematics
+机器人仿真|robot simulation|robotics simulator|robotics-simulation
+[cloud services]
+域名解析,DNS解析|DNS resolver|DNS server|dns
+动态域名,动态DNS|DDNS|dynamic DNS|ddns
+网络监控,网络监测|network monitoring|network monitor|network-monitoring
+带宽监控,流量统计|bandwidth monitor|traffic monitor|bandwidth-monitor
+网络测速,网速测试|speed test|bandwidth test|speedtest
+服务监测,可用性监控,网站监控|uptime monitoring|uptime monitor|uptime-monitor
+状态页,服务状态页面|status page|statuspage|status-page
+健康检查|health check|healthcheck|healthcheck
+日志管理,日志平台|log management|logging platform|log-management
+日志聚合,日志汇聚|log aggregation|log aggregator|log-aggregation
+配置中心服务,配置服务|configuration server|config service|configuration
+容器管理,容器面板|container management|Docker dashboard|container-management
+容器镜像,镜像构建|container image|Docker image|container-image
+镜像仓库,容器仓库|container registry|Docker registry|container-registry
+集群管理|cluster management|cluster manager|cluster-management
+云成本,成本优化|cloud cost|FinOps|finops
+边缘计算|edge computing|edge runtime|edge-computing
+分布式系统|distributed systems|distributed computing|distributed-systems
+分布式锁|distributed lock|distributed locking|distributed-lock
+分布式事务|distributed transaction|distributed transactions|distributed-transactions
+分布式任务调度|distributed scheduler|distributed task scheduling|distributed-scheduler
+消息推送,推送通知|push notifications|push notification service|push-notifications
+邮件服务,邮件服务器|mail server|email server|mail-server
+即时聊天,聊天室,聊天软件|chat application|chat room|chat-app
+身份认证,用户认证,登录认证|authentication|user authentication|authentication
+单点登录,统一登录|SSO|single sign on|sso
+权限管理,访问控制|access control|authorization|access-control
+角色权限,角色访问控制|RBAC|role based access control|rbac
+多租户|multi tenancy|multi tenant|multi-tenant
+限流,请求限速|rate limiting|rate limiter|rate-limiting
+服务熔断,熔断器|circuit breaker|circuit breaking|circuit-breaker
+高可用,高可用性|high availability|failover|high-availability
+数据中台,数据平台|data platform|data infrastructure|data-platform
+数据库连接池,连接池|connection pool|connection pooling|connection-pool
+数据库备份|database backup|database dump|database-backup
+数据质量,数据校验|data quality|data validation|data-quality
+数据治理|data governance|data catalog|data-governance
+数据血缘|data lineage|data provenance|data-lineage
+变更数据捕获,数据变更捕获|change data capture|CDC pipeline|change-data-capture
+数据集成,数据抽取|ETL|data integration|etl
+批处理,批量处理|batch processing|batch jobs|batch-processing
+地理空间,空间数据|geospatial|spatial data|geospatial
+地图可视化,地图渲染|map visualization|map rendering|map-visualization
+路径导航,路线规划|route planning|routing engine|route-planning
+遥感影像,遥感|remote sensing|satellite imagery|remote-sensing
+[graphics and simulation]
+游戏引擎|game engine|game framework|game-engine
+游戏开发|game development|gamedev|gamedev
+渲染引擎,渲染器|rendering engine|renderer|rendering-engine
+三维可视化,3D可视化|3D visualization|3D viewer|3d-visualization
+三维渲染,3D渲染|3D rendering|3D graphics|3d-rendering
+粒子系统,粒子特效|particle system|particle effects|particle-system
+动画制作,动画编辑|animation editor|animation tool|animation
+体素,体素引擎|voxel|voxel engine|voxel
+着色器,着色语言|shader|shaders|shader
+网格处理,网格简化|mesh processing|mesh simplification|mesh-processing
+几何计算,计算几何|computational geometry|geometry algorithms|computational-geometry
+图算法,图论算法|graph algorithms|graph theory|graph-algorithms
+线性代数,矩阵运算|linear algebra|matrix library|linear-algebra
+数值优化,最优化|numerical optimization|optimization algorithms|optimization
+运筹优化,运筹学|operations research|mathematical programming|operations-research
+符号计算,计算机代数|symbolic computation|computer algebra|computer-algebra
+[deployment]
+微软视窗,Windows系统,Win10,Win11|Windows|Windows desktop|windows
+苹果电脑,Mac系统,Mac OS,MacOSX|macOS|Mac OS X|macos
+Linux系统,利纳克斯|Linux|GNU Linux|linux
+跨设备,多设备|multi device|cross device|multi-device
+本地优先,离线优先|local first|offline first|local-first
+便携版,免安装|portable|standalone|portable
+无头模式,无界面|headless|headless mode|headless
+低资源,小内存|low memory|small footprint|low-memory
+单文件,单一可执行文件|single binary|single executable|single-binary
+多用户,多人使用|multi user|multiple users|multi-user
+可扩展,插件化|extensible|pluggable|extensible

@@ -72,6 +72,15 @@ pub enum TargetKind {
     General,
 }
 
+/// 同一个检索概念的写法。匹配多种写法只记一个概念。
+#[derive(Debug, Clone, Default, Serialize, Deserialize, PartialEq, Eq)]
+pub struct SearchConcept {
+    pub term: String,
+    pub variants: Vec<String>,
+    pub topic: Option<String>,
+    pub modifier: bool,
+}
+
 /// 从自然语言中提取出的意图；原始查询始终独立保留。
 #[derive(Debug, Clone, Default, Serialize, Deserialize, PartialEq, Eq)]
 pub struct QueryIntent {
@@ -82,6 +91,8 @@ pub struct QueryIntent {
     pub platforms: Vec<String>,
     pub constraints: Vec<String>,
     pub english_terms: Vec<String>,
+    #[serde(default)]
+    pub concepts: Vec<SearchConcept>,
     #[serde(default)]
     pub target_kind: TargetKind,
 }
@@ -129,6 +140,10 @@ pub struct Repository {
 
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
 pub struct ScoreBreakdown {
+    #[serde(default)]
+    pub bm25: f64,
+    #[serde(default)]
+    pub rank_fusion: f64,
     pub text_relevance: f64,
     pub query_coverage: f64,
     pub community: f64,

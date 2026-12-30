@@ -385,10 +385,10 @@
                   <div class="pipe-arrow">→</div>
                   <div class="pipe-step"><b>④ 合并去重</b><span>按仓库 ID 去重，记录每个仓库命中了哪几组查询（跨查询命中加分）</span></div>
                   <div class="pipe-arrow">→</div>
-                  <div class="pipe-step"><b>⑤ 多维排序</b><span>文本/主题相关 + TF-IDF 余弦词袋相似度 + 多查询命中 + Star/Fork + 近期维护 + 元数据/语言/类型纠偏（可选 README 正文精排）</span></div>
+                  <div class="pipe-step"><b>⑤ 多维排序</b><span>BM25F 概念匹配、加权 RRF 排名融合、TF-IDF、维护情况与目标类型。可选 README 正文精排。</span></div>
                 </div>
                 <ul>
-                  <li><strong>为什么不再把一堆词 AND 进一条查询？</strong>GitHub 搜索默认是“同时满足”。现在拆成正交概念交集（如“FPGA”+“图像处理”先交集精准召回，再各自独立广域召回）、别名、Topic、名称与 README 分面互补检索，合并去重后用“跨查询命中数量”突出真正相关者。</li>
+                  <li><strong>如何组合查询？</strong>先搜索多个条件的交集，再选择互补的原词、别名、短语和 Topic 查询。各组先查首页，再轮流翻页。至少有 5 组查询时，系统可用不同仓库所有者共同使用的标签改写最后一组。板卡搜索和指定 Topic 的搜索保留原计划。</li>
                   <li><strong>词典触发词边界修复</strong>：纯英文缩写触发词现在要求词边界匹配（`_`/`-` 等价，`+`/`#` 支持 C++ 等），根治了“ROS”误命中“cross-platform”中间字母、“AI”误命中“main”的错配；`CAN` 不单独作为触发词，只匹配“CAN总线 / CANopen / CAN FD”。</li>
                   <li><strong>轻量 TF-IDF 余弦相似度（零外部模型）</strong>：在本地对用户查询的英文核心词、别名和候选仓库的名称/描述/Topics 构建词频向量计算余弦相似度，单独计入 <code>score.semantic</code>（不污染 <code>text_relevance</code>）。词序颠倒或同义组合仍能得分，但权重适中，不替代核心词命中。</li>
                   <li><strong>可选 README 正文精排（--deep-readme / 界面勾选）</strong>：默认关闭。开启后只对<strong>初排前 N 名</strong>（<code>--readme-top</code>，默认 3，范围 1～8）调用 <code>GET /repos/{owner}/{repo}/readme</code>（raw 格式，读取上限 64 KB / 截断 8000 字符）。它消耗的是 GitHub <strong>普通 Core API 配额</strong>（认证约 5000 次/小时，<strong>匿名仅 60 次/小时，匿名慎用</strong>），<strong>不占 Search 配额</strong>。只会把真实检出的核心术语写入匹配理由并加分，且遇限流/认证错误<strong>立即停止剩余 README 拉取</strong>，保留已完成结果并在警告中说明，绝不编造命中理由。</li>

@@ -253,6 +253,8 @@ pub struct TermRule {
 #[derive(Debug, Clone, Deserialize)]
 #[serde(default)]
 pub struct RankingWeights {
+    pub bm25: f64,
+    pub rank_fusion: f64,
     pub name_match: f64,
     pub description_match: f64,
     pub topic_match: f64,
@@ -282,6 +284,8 @@ pub struct RankingWeights {
 impl Default for RankingWeights {
     fn default() -> Self {
         Self {
+            bm25: 26.0,
+            rank_fusion: 8.0,
             name_match: 12.0,
             description_match: 6.0,
             topic_match: 8.0,

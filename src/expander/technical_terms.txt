@@ -1,0 +1,383 @@
+# 每行依次为触发词、英文检索词、别名和 GitHub Topic，逗号分隔同列多项。
+# 英文检索词自动参与识别。歧义大的别名仅参与扩展，不自动触发。
+[FPGA design]
+异步FIFO,异步 FIFO,asynchronous FIFO|async FIFO|dual clock FIFO|fifo
+跨时钟域,时钟域交叉,clock domain crossing|clock domain crossing|CDC synchronizer|cdc
+时序分析,时序约束,静态时序分析|static timing analysis|timing constraints|sta
+时序收敛|timing closure|timing optimization|fpga
+逻辑综合|logic synthesis|digital synthesis|logic-synthesis
+形式验证,形式化验证|formal verification|formal methods|formal-verification
+仿真波形,波形查看器|waveform viewer|VCD viewer|waveform
+软核,软核CPU|softcore CPU|soft processor|softcore
+硬件加速,硬件加速器|hardware acceleration|hardware accelerator|hardware-acceleration
+推理加速器,神经网络加速器|neural network accelerator|AI accelerator|ai-accelerator
+脉动阵列|systolic array|matrix accelerator|systolic-array
+局部重配置,部分重配置|partial reconfiguration|dynamic reconfiguration|partial-reconfiguration
+开源指令集|open instruction set|open ISA|riscv
+逻辑仿真器|HDL simulator|RTL simulator|hdl
+Chisel语言,Chisel HDL|Chisel|Scala HDL|chisel
+SpinalHDL|SpinalHDL|Spinal HDL|spinalhdl
+cocotb|cocotb|Python HDL verification|cocotb
+LiteX|LiteX|Migen SoC|litex
+Vitis|Vitis|Xilinx Vitis|vitis
+Xilinx,赛灵思|Xilinx|AMD FPGA|xilinx
+Altera,英特尔FPGA|Altera|Intel FPGA|altera
+紫光同创,Pango FPGA|Pango FPGA|Pango Micro|fpga
+高云,高云半导体|Gowin|Gowin FPGA|gowin
+莱迪思,Lattice FPGA|Lattice FPGA|Lattice Semiconductor|lattice
+Artix7,Artix 7,Artix|Artix-7|XC7A|artix-7
+Kintex7,Kintex 7,Kintex|Kintex-7|XC7K|kintex-7
+Zynq7000,赛灵思Zynq|Zynq|Zynq-7000|zynq
+UltraScale+,UltraScale|UltraScale|UltraScale Plus|ultrascale
+ECP5|ECP5|Lattice ECP5|ecp5
+iCE40|iCE40|Lattice iCE40|ice40
+Tang Nano,糖纳米|Tang Nano|Sipeed FPGA|tang-nano
+PYNQ|PYNQ|Python Zynq|pynq
+[board design]
+核心板,系统模块,system on module|system on module|SoM|system-on-module
+底板,载板,baseboard,carrier board|carrier board|baseboard|carrier-board
+扩展板,扩展卡,拓展板|expansion board|add-on board|expansion-board
+转接板,转接卡|adapter board|breakout board|breakout-board
+最小系统板,最小系统|development board|minimal system board|development-board
+参考设计,硬件参考设计|reference design|hardware design|reference-design
+开源硬件,开源板卡,open source hardware|open hardware|open source hardware|open-hardware
+物料清单,元器件清单,料单,BOM|BOM|bill of materials|bom
+元件库,封装库,焊盘库|footprints|footprint library|footprints
+符号库,原理图库|symbol library|schematic symbols|symbols
+网表|netlist|schematic netlist|netlist
+制板文件,光绘文件,生产文件,打板文件|Gerber|fabrication files|gerber
+贴片坐标,贴片文件,贴片机|pick and place|centroid file|pick-and-place
+自动布线,自动布线器,autorouting|autorouter|PCB routing|autorouter
+差分对,差分走线|differential pair|differential routing|pcb
+阻抗控制,阻抗计算|controlled impedance|impedance calculator|pcb
+信号完整性|signal integrity|SI simulation|signal-integrity
+电源完整性|power integrity|PDN analysis|power-integrity
+电源时序,上电时序|power sequencing|power sequencer|power-supply
+电源管理,PMIC|power management|PMIC|power-management
+降压电源,降压转换器,Buck变换器|buck converter|step down converter|buck-converter
+开关电源,开关稳压|switching power supply|SMPS|power-supply
+电池管理,BMS,电池保护板|BMS|battery management system|bms
+充电器,充电管理|battery charger|charging controller|battery-charger
+可调电源,数控电源|bench power supply|programmable power supply|power-supply
+电子负载|electronic load|DC load|electronic-load
+电路仿真,SPICE仿真|SPICE|circuit simulation|spice
+[hardware interface]
+直接存储器访问,直接内存访问|DMA|direct memory access|dma
+XDMA|XDMA|Xilinx DMA|xdma
+QDMA|QDMA|queue DMA|qdma
+DDR2|DDR2|DDR2 SDRAM|ddr2
+DDR3|DDR3|DDR3 SDRAM|ddr3
+DDR3L|DDR3L|low voltage DDR3|ddr3
+DDR4|DDR4|DDR4 SDRAM|ddr4
+DDR5|DDR5|DDR5 SDRAM|ddr5
+SDRAM|SDRAM|memory controller|sdram
+内存控制器,存储控制器|memory controller|DRAM controller|memory-controller
+M.2接口,M2接口|M.2|M-Key|m2
+NVMe|NVMe|NVM Express|nvme
+高速串行收发器,高速收发器|transceiver|SerDes|serdes
+万兆以太网,万兆网,10GbE,10G Ethernet|10GbE|10G Ethernet|10gbe
+网卡,以太网卡|network interface card|Ethernet adapter|ethernet
+SFP光模块,SFP+|SFP|small form-factor pluggable|sfp
+FMC接口,FMC扩展|FMC|FPGA mezzanine card|fmc
+模数转换,模数转换器|ADC|analog to digital converter|adc
+数模转换,数模转换器|DAC|digital to analog converter|dac
+音频总线,IIS音频|I2S|digital audio interface|i2s
+USB-C,Type-C,Type C,USB Type C,USB Type-C,TypeC|USB-C|USB Type C|usb-c
+USB PD,USB-PD,PD快充|USB PD|USB power delivery|usb-pd
+RS-485,485总线|RS485|RS-485|rs485
+RS-232|RS232|RS-232|rs232
+[embedded systems]
+树莓派,树莓派开发板,RaspberryPi|Raspberry Pi|RasPi|raspberry-pi
+树莓派Pico,Pico开发板|Raspberry Pi Pico|Pico SDK|raspberry-pi-pico
+香橙派|Orange Pi|OrangePi|orangepi
+乐鑫|Espressif|ESP-IDF|espressif
+ESP32|ESP32|Espressif ESP32|esp32
+ESP8266|ESP8266|NodeMCU|esp8266
+ESP-IDF|ESP-IDF|Espressif SDK|esp-idf
+STM32,意法半导体|STM32|STM32Cube|stm32
+Arduino,阿杜伊诺|Arduino|Arduino IDE|arduino
+RP2040|RP2040|Pico SDK|rp2040
+瑞芯微|Rockchip|RK SoC|rockchip
+英伟达Jetson,Jetson Nano|Jetson|NVIDIA Jetson|jetson
+自由实时操作系统|FreeRTOS|Free RTOS|freertos
+RT-Thread,RTThread|RT-Thread|RTThread|rt-thread
+Zephyr系统|Zephyr|Zephyr RTOS|zephyr
+嵌入式Linux,嵌入式 Linux|embedded Linux|Linux BSP|embedded-linux
+引导加载程序,引导程序,启动加载器|bootloader|boot loader|bootloader
+设备树|device tree|devicetree|devicetree
+远程升级,固件升级,空中升级|OTA|firmware update|ota
+图形控件库,轻量图形库|LVGL|LittlevGL|lvgl
+串口转网口|serial to Ethernet|serial TCP bridge|serial
+物联网|IoT|internet of things|iot
+工业物联网|IIoT|industrial IoT|iiot
+低功耗蓝牙,蓝牙低功耗,Bluetooth LE|BLE|Bluetooth Low Energy|ble
+蓝牙|Bluetooth|BT classic|bluetooth
+无线局域网,Wi-Fi|WiFi|wireless LAN|wifi
+长距离无线|LoRa|LoRaWAN|lora
+紫蜂|Zigbee|ZigBee|zigbee
+智能家居,家庭自动化|home automation|smart home|home-automation
+消息遥测传输|MQTT|MQTT broker|mqtt
+莫迪康总线|Modbus|Modbus protocol|modbus
+Modbus RTU,Modbus串口|Modbus RTU|serial Modbus|modbus-rtu
+Modbus TCP,Modbus TCP/IP|Modbus TCP|Modbus TCP/IP|modbus-tcp
+EtherCAT总线|EtherCAT|industrial Ethernet|ethercat
+可编程逻辑控制器|PLC|programmable logic controller|plc
+现场总线|fieldbus|industrial communication|fieldbus
+传感器|sensor|sensors|sensor
+惯性测量单元,惯导|IMU|inertial measurement unit|imu
+卫星定位,全球定位系统,GPS|GPS|GNSS|gnss
+[robotics]
+机械臂,机器人手臂|robot arm|robotic arm|robot-arm
+无人机,四轴飞行器,UAV|drone|quadcopter|drone
+飞行控制,飞控|flight controller|autopilot|flight-controller
+激光雷达|LiDAR|laser scanner|lidar
+同时定位与建图,即时定位与地图构建|SLAM|simultaneous localization and mapping|slam
+点云,点云处理|point cloud|pointcloud|point-cloud
+运动控制|motion control|motion controller|motion-control
+无刷电机|BLDC|brushless motor|bldc
+步进电机|stepper motor|stepper driver|stepper-motor
+伺服电机,舵机|servo motor|servo controller|servo
+机器人操作系统2,ROS 2|ROS2|ROS 2|ros2
+三维打印,3D打印,3D 打印|3D printing|3D printer|3d-printing
+数控机床,数控雕刻机|CNC|computer numerical control|cnc
+[sound and vision]
+语音识别,语音转文字,语音转文本,语音转写,录音转文字,音频转文字,音频转文本,ASR,speech-to-text|speech recognition|speech to text,ASR|speech-recognition
+语音合成,文字转语音,文本转语音,TTS|text to speech|speech synthesis,TTS|text-to-speech
+语音唤醒,唤醒词|wake word|keyword spotting|wake-word
+语音活动检测|voice activity detection|VAD|vad
+语音降噪,音频降噪|noise suppression|speech enhancement|noise-suppression
+说话人分离,声纹分离|speaker diarization|speaker separation|speaker-diarization
+音频转录,自动转录|transcription|audio transcription|transcription
+字幕生成,自动字幕|automatic subtitles|subtitle generator|subtitles
+实时翻译,同声传译|real time translation|live translation|translation
+机器翻译,文本翻译|machine translation|neural translation|machine-translation
+目标检测,物体检测|object detection|object detector|object-detection
+图像分割,语义分割|image segmentation|semantic segmentation|image-segmentation
+目标跟踪,目标追踪|object tracking|multi object tracking|object-tracking
+姿态估计,姿态识别|pose estimation|pose detection|pose-estimation
+深度估计|depth estimation|monocular depth|depth-estimation
+超分辨率,图像超分|super resolution|image upscaling|super-resolution
+文字识别,光学字符识别,文本识别|OCR|optical character recognition|ocr
+车牌识别|license plate recognition|ANPR|license-plate-recognition
+图像分类|image classification|image classifier|image-classification
+图像去噪|image denoising|denoising|image-denoising
+三维重建,3D重建|3D reconstruction|photogrammetry|3d-reconstruction
+摄像头,相机|camera|webcam|camera
+视频编码,视频解码|video codec|video encoder|video-codec
+视频流,视频推流,流媒体|video streaming|streaming server|video-streaming
+视频剪辑,视频编辑|video editor|video editing|video-editor
+视频转码|transcoding|video converter|ffmpeg
+OpenCV|OpenCV|computer vision library|opencv
+YOLO|YOLO|YOLO detector|yolo
+FFmpeg|FFmpeg|libavcodec|ffmpeg
+软件无线电|SDR|software defined radio|sdr
+数字下变频|digital down converter|DDC|dsp
+频谱分析,频谱仪|spectrum analyzer|spectrum analysis|spectrum-analyzer
+[artificial intelligence]
+人工智能,AI技术|artificial intelligence|machine intelligence|artificial-intelligence
+多模态模型,多模态|multimodal|vision language model|multimodal
+小语言模型,小模型|small language model|SLM|slm
+智能体,AI助手,AI agent,AI agents|AI agent|agentic AI|ai-agent
+多智能体,多代理协作|multi agent|multi agent system|multi-agent
+智能体框架|agent framework|agent orchestration|ai-agents
+工作流,流程编排|workflow|workflow automation|workflow
+模型上下文协议,MCP服务|MCP|model context protocol|mcp
+函数调用,工具调用|function calling|tool calling|function-calling
+提示词工程,提示工程|prompt engineering|prompts|prompt-engineering
+检索增强生成,检索增强,知识库问答|RAG|retrieval augmented generation|rag
+向量数据库,向量存储,向量库|vector database|vector store|vector-database
+向量检索,向量搜索|vector search|similarity search|vector-search
+混合检索,混合搜索|hybrid search|hybrid retrieval|hybrid-search
+语义检索,语义搜索|semantic search|semantic retrieval|semantic-search
+搜索引擎,检索引擎|search engine|information retrieval|search-engine
+全文搜索,全文检索|full text search|fulltext search|full-text-search
+重排序,重排模型,reranker|reranking|reranker|reranking
+嵌入模型,词嵌入,文本向量化,embedding|embeddings|text embedding|embeddings
+知识图谱|knowledge graph|knowledge base graph|knowledge-graph
+问答系统,自动问答|question answering|QA system|question-answering
+聊天机器人,对话机器人|chatbot|chat assistant|chatbot
+自然语言处理|NLP|natural language processing|nlp
+中文分词|Chinese segmentation|Chinese tokenizer|chinese-segmentation
+文本分类|text classification|document classification|text-classification
+情感分析|sentiment analysis|opinion mining|sentiment-analysis
+命名实体识别|named entity recognition|NER|named-entity-recognition
+推荐系统,推荐算法|recommender system|recommendation system|recommender-system
+强化学习|reinforcement learning|deep reinforcement learning|reinforcement-learning
+神经网络训练,模型训练|model training|neural network training|model-training
+微调,模型微调,finetuning|fine tuning|finetuning|fine-tuning
+模型蒸馏,知识蒸馏|knowledge distillation|model distillation|knowledge-distillation
+模型量化,低比特量化|quantization|model quantization|quantization
+端侧推理,端侧AI,边缘AI|edge AI|on device inference|edge-ai
+推理服务,模型服务|model serving|inference server|model-serving
+分布式训练|distributed training|parallel training|distributed-training
+图像生成,文生图|text to image|image generation|text-to-image
+视频生成,文生视频|text to video|video generation|text-to-video
+扩散模型|diffusion model|diffusion models|diffusion-models
+数据标注|data annotation|data labeling|data-annotation
+机器学习运维|MLOps|ML operations|mlops
+Ollama|Ollama|local LLM|ollama
+llama.cpp|llama.cpp|GGUF|llama-cpp
+ONNX|ONNX|ONNX runtime|onnx
+TensorRT|TensorRT|NVIDIA inference|tensorrt
+PyTorch|PyTorch|torch|pytorch
+TensorFlow|TensorFlow|TF Lite|tensorflow
+CUDA|CUDA|GPU computing|cuda
+[developer tools]
+代码编辑器|code editor|text editor|code-editor
+代码补全,自动补全|code completion|autocomplete|code-completion
+代码审查,代码评审|code review|pull request review|code-review
+代码生成,代码生成器|code generation|code generator|code-generation
+静态分析,静态检查|static analysis|linter|static-analysis
+性能分析,性能剖析|profiler|profiling|profiling
+基准测试,性能测试|benchmark|benchmarking|benchmark
+依赖管理,包管理器|package manager|dependency management|package-manager
+构建系统,构建工具|build system|build tool|build-tool
+单元测试|unit testing|unit tests|unit-testing
+集成测试|integration testing|integration tests|integration-testing
+端到端测试|end to end testing|E2E testing|e2e-testing
+自动化测试,测试自动化|test automation|automated testing|test-automation
+文档生成,文档生成器|documentation generator|documentation tool|documentation
+终端模拟器|terminal emulator|terminal|terminal-emulators
+终端界面,终端UI|TUI|terminal user interface|tui
+版本控制|version control|source control|version-control
+Git客户端|Git client|Git GUI|git
+浏览器扩展,浏览器插件|browser extension|webextension|browser-extension
+VSCode插件,VS Code扩展|VSCode extension|Visual Studio Code extension|vscode-extension
+浏览器自动化|browser automation|web automation|browser-automation
+数据可视化,可视化图表|data visualization|charts|data-visualization
+低代码|low code|lowcode|low-code
+无代码|no code|nocode|no-code
+[web development]
+前端框架|frontend framework|UI framework|frontend
+后端框架|backend framework|server framework|backend
+全栈|full stack|fullstack|full-stack
+组件库,界面组件|UI components|component library|ui-components
+设计系统|design system|UI kit|design-system
+仪表盘,数据看板,可视化大屏|dashboard|dashboard template|dashboard
+管理后台,后台管理系统|admin panel|admin dashboard|admin-dashboard
+静态网站生成,静态站点生成|static site generator|SSG|static-site-generator
+博客系统,个人博客|blog|blogging platform|blog
+内容管理系统|CMS|content management system|cms
+电子商务,电商系统|ecommerce|online shop|ecommerce
+实时通信,即时通讯,即时通信|instant messaging|real time chat|chat
+视频会议|video conferencing|video meeting|video-conferencing
+接口网关,API网关|API gateway|gateway|api-gateway
+REST接口,RESTful API|REST API|restful|rest-api
+WebSocket|WebSocket|websockets|websocket
+WebRTC|WebRTC|real time communication|webrtc
+GraphQL|GraphQL|graphql server|graphql
+gRPC|gRPC|remote procedure call|grpc
+React|React|ReactJS|react
+Vue,Vue.js|Vue|VueJS|vue
+Next.js,NextJS|Next.js|NextJS|nextjs
+Node.js,NodeJS|Node.js|NodeJS|nodejs
+Django|Django|Django framework|django
+FastAPI|FastAPI|FastAPI framework|fastapi
+SpringBoot|Spring Boot|SpringBoot|spring-boot
+Flutter|Flutter|Dart UI|flutter
+安卓,Android应用|Android|Android app|android
+苹果手机应用|iOS|iOS app|ios
+跨平台桌面,桌面开发|desktop app|desktop application|desktop-app
+Tauri|Tauri|Tauri app|tauri
+Electron|Electron|Electron app|electron
+Qt界面|Qt|Qt Widgets|qt
+[cloud native]
+容器化,容器引擎|container runtime|containers|containers
+Docker容器|Docker|containerization|docker
+Docker编排,DockerCompose|Docker Compose|compose|docker-compose
+K8s,容器编排|Kubernetes|K8s|kubernetes
+云原生|cloud native|cloudnative|cloud-native
+微服务,微服务架构|microservices|microservice|microservices
+服务网格|service mesh|Istio|service-mesh
+服务发现|service discovery|service registry|service-discovery
+负载均衡|load balancer|load balancing|load-balancing
+反向代理|reverse proxy|proxy server|reverse-proxy
+持续集成,持续交付,CI/CD|CI CD|continuous integration|ci-cd
+自动部署,自动化部署|deployment automation|continuous deployment|deployment
+基础设施即代码|infrastructure as code|IaC|infrastructure-as-code
+无服务器计算|serverless|FaaS|serverless
+可观测性|observability|telemetry|observability
+监控,系统监控,服务监控|monitoring|metrics|monitoring
+指标采集|metrics collector|metrics exporter|metrics
+日志收集,日志采集|log collection|log collector|logging
+链路追踪,分布式追踪|distributed tracing|tracing|distributed-tracing
+告警系统,报警系统|alerting|alerts|alerting
+普罗米修斯|Prometheus|Prometheus metrics|prometheus
+Grafana|Grafana|Grafana dashboard|grafana
+OpenTelemetry,OTel|OpenTelemetry|OTel|opentelemetry
+虚拟化|virtualization|virtual machine|virtualization
+[data infrastructure]
+关系型数据库|relational database|SQL database|database
+嵌入式数据库|embedded database|embedded storage|embedded-database
+时序数据库,时间序列数据库|time series database|TSDB|time-series-database
+图数据库|graph database|graph store|graph-database
+键值存储,键值数据库|key value store|key value database|key-value-store
+分布式数据库|distributed database|distributed SQL|distributed-database
+数据库迁移|database migration|schema migration|database-migrations
+数据库管理|database manager|database client|database-management
+对象存储|object storage|S3 compatible|object-storage
+分布式存储|distributed storage|distributed filesystem|distributed-storage
+消息队列|message queue|message broker|message-queue
+任务队列|task queue|job queue|task-queue
+任务调度,定时任务|scheduler|task scheduling|scheduler
+分布式缓存|distributed cache|caching|cache
+数据仓库|data warehouse|data warehousing|data-warehouse
+数据湖|data lake|lakehouse|data-lake
+数据管道,数据流水线|data pipeline|ETL|data-pipeline
+数据清洗|data cleaning|data wrangling|data-cleaning
+数据分析|data analysis|analytics|data-analysis
+时间序列预测,时序预测|time series forecasting|forecasting|time-series
+流式处理,流计算|stream processing|streaming data|stream-processing
+Postgres|PostgreSQL|Postgres|postgresql
+SQLite|SQLite|SQLite3|sqlite
+MySQL|MySQL|MySQL server|mysql
+Redis|Redis|Redis client|redis
+ClickHouse|ClickHouse|columnar database|clickhouse
+Kafka|Kafka|Apache Kafka|kafka
+[productivity]
+文档解析,文件解析|document parsing|document parser|document-parsing
+文档转换,格式转换|document conversion|document converter|document-conversion
+文档扫描,扫描件|document scanner|scanned documents|document-scanner
+电子书|ebook|epub|ebook
+阅读器|reader|document viewer|reader
+PDF文档,PDF文件|PDF|portable document format|pdf
+Markdown,MD编辑器|Markdown|CommonMark|markdown
+电子表格,Excel|spreadsheet|Excel|spreadsheet
+表格识别,表格提取|table extraction|table recognition|table-extraction
+思维导图|mind map|mindmap|mindmap
+白板,协作白板|whiteboard|collaborative whiteboard|whiteboard
+项目管理|project management|project tracker|project-management
+任务管理,待办事项|task manager|todo list|todo
+个人知识管理,笔记管理|note taking|knowledge management|note-taking
+文件同步,数据同步|file synchronization|file sync|file-sync
+文件传输|file transfer|file sharing|file-transfer
+文件搜索,桌面搜索|file search|desktop search|file-search
+文件备份,数据备份|backup|data backup|backup
+网络存储,私有云盘|NAS|network attached storage|nas
+剪贴板管理,剪贴板历史,剪贴板历史管理器,剪贴板管理器,剪切板管理,剪贴板,剪切板,clipboard history|clipboard manager|clipboard history|clipboard-manager
+截图工具,屏幕截图|screenshot|screen capture|screenshot
+屏幕录制,录屏|screen recorder|screen recording|screen-recorder
+邮件客户端|email client|mail client|email-client
+二维码|QR code|QR code generator|qr-code
+条形码,条码识别|barcode|barcode scanner|barcode
+地图服务,地理信息系统|GIS|geospatial|gis
+[scientific computing]
+数值计算,科学计算|scientific computing|numerical computing|scientific-computing
+有限元分析,有限元|finite element|FEM|finite-element-method
+计算流体力学|computational fluid dynamics|CFD|cfd
+物理引擎|physics engine|physics simulation|physics-engine
+计算机图形学|computer graphics|rendering|computer-graphics
+三维建模,3D建模|3D modeling|3D modelling|3d-modeling
+参数化设计,参数化建模|parametric modeling|parametric CAD|cad
+光线追踪|ray tracing|raytracing|raytracing
+[deployment]
+自托管,私有部署,私有化部署,自行部署,selfhosted|self hosted|selfhosted|self-hosted
+离线,离线版,断网运行,离线运行|offline|on device|offline
+本地化部署,在本地运行,本地运行,本地部署|local deployment|self hosted,local|self-hosted
+低功耗|low power|energy efficient|low-power
+低成本,低价|low cost|affordable|low-cost
+低延时,低延迟|low latency|low delay|low-latency
+高并发|high concurrency|concurrent|concurrency
+零依赖,无依赖|zero dependency|dependency free|zero-dependencies
+多语言支持,国际化|internationalization|i18n|i18n
+中文支持,支持中文,中文|Chinese|Chinese language|chinese

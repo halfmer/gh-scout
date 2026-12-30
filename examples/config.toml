@@ -32,6 +32,8 @@ api_key_env = "OPENAI_API_KEY"
 timeout_seconds = 30
 
 [ranking]
+bm25 = 26.0                       # BM25F 按名称、描述、Topics 统计概念命中
+rank_fusion = 8.0                 # 加权 RRF 融合各查询的实际排名
 name_match = 12.0
 description_match = 6.0
 topic_match = 8.0

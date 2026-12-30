@@ -118,11 +118,184 @@ async fn follows_pagination_until_target_or_empty_page() {
     // 目标 40 条、每页 30 条：需要请求第 2 页，达到 40 条目标后不再请求第 3 页。
     request.per_query_limit = Some(40);
     let response = engine.search(request).await.expect("paged search");
-    assert!(response.total_candidates >= 40);
+    assert_eq!(response.total_candidates, 40);
     let calls = provider.calls.lock().expect("calls");
+    assert!(calls
+        .iter()
+        .take(response.generated_queries.len())
+        .all(|&p| p == 1));
     assert!(calls.contains(&1));
     assert!(calls.contains(&2));
     assert!(!calls.contains(&3));
+}
+
+#[tokio::test]
+async fn page_budget_favors_different_queries_and_only_scores_successful_lists() {
+    let provider = Arc::new(PagedProvider {
+        calls: Mutex::new(vec![]),
+    });
+    let engine = SearchEngine::new(
+        provider.clone(),
+        Arc::new(OfflineExpander::default()),
+        RankingWeights::default(),
+    )
+    .with_request_budget(Some(2));
+    let mut req = SearchRequest::new("串口调试工具");
+    req.limit = 30;
+    req.per_query_limit = Some(90);
+    let response = engine.search(req).await.unwrap();
+    assert_eq!(*provider.calls.lock().unwrap(), [1, 1]);
+    assert!(response.partial);
+    assert_eq!(response.total_candidates, 30);
+    assert_eq!(response.repositories[0].matched_queries.len(), 2);
+    // 两组均为 in:name,description,readme。权重 0.85，首位得分应为 8 * 0.85。
+    let first = response
+        .repositories
+        .iter()
+        .find(|r| r.repository.id == 1)
+        .unwrap();
+    assert!(response
+        .repositories
+        .iter()
+        .all(|r| r.score_breakdown.rank_fusion > 4.5));
+    assert_eq!(first.score_breakdown.rank_fusion, 6.8);
+}
+
+#[tokio::test]
+async fn empty_first_pages_relax_only_the_final_query_and_keep_explicit_filters() {
+    let provider = Arc::new(MockProvider {
+        items: vec![],
+        calls: Mutex::new(vec![]),
+    });
+    let engine = SearchEngine::new(
+        provider.clone(),
+        Arc::new(OfflineExpander::default()),
+        RankingWeights::default(),
+    );
+    let mut req = SearchRequest::new("FPGA 图像处理");
+    req.min_stars = Some(5);
+    req.language = Some("Verilog".into());
+    let result = engine.search(req.clone()).await.unwrap();
+    assert_eq!(result.returned_count, 0);
+    assert!(!result.partial);
+    assert_eq!(provider.calls.lock().unwrap().len(), 6);
+    let last = result.generated_queries.last().unwrap();
+    assert_eq!(
+        last.query,
+        "FPGA in:name,description,readme language:Verilog stars:>=5 archived:false fork:false"
+    );
+    assert!(last.strategy.contains("放宽至主需求"));
+    req.topic = Some("fpga".into());
+    let fixed = engine.search(req).await.unwrap();
+    assert!(fixed
+        .generated_queries
+        .iter()
+        .all(|q| q.query.contains("topic:fpga") && !q.strategy.contains("放宽至主需求")));
+}
+
+#[tokio::test]
+async fn feedback_requires_independent_owners_and_preserves_controls() {
+    for (owner, expected) in [("alice", false), ("bob", true)] {
+        let mut items = vec![
+            repository(1, "alice/esp32-s3-display"),
+            repository(2, &format!("{owner}/display")),
+        ];
+        for repo in &mut items {
+            repo.description = Some("ESP32-S3 e-ink weather station".into());
+            repo.topics = vec![
+                "esp32".into(),
+                "open-meteo".into(),
+                "invalid topic:injected".into(),
+            ];
+        }
+        let provider = Arc::new(MockProvider {
+            items,
+            calls: Mutex::new(vec![]),
+        });
+        let engine = SearchEngine::new(
+            provider.clone(),
+            Arc::new(OfflineExpander::default()),
+            RankingWeights::default(),
+        )
+        .with_request_budget(Some(6));
+        let mut req = SearchRequest::new("ESP32-S3 墨水屏天气站");
+        req.min_stars = Some(20);
+        let result = engine.search(req).await.unwrap();
+        let calls = provider.calls.lock().unwrap();
+        assert_eq!(calls.len(), 6);
+        assert!(!result.partial);
+        let q = result.generated_queries.last().unwrap();
+        assert_eq!(q.id, "q6");
+        assert_eq!(calls.last().unwrap().0, q.query);
+        assert_eq!(q.query.contains("topic:open-meteo"), expected);
+        assert!(q.query.ends_with("stars:>=20 archived:false fork:false"));
+        if expected {
+            assert!(q.query.contains("ESP32-S3 \"weather station\""));
+            assert!(q.strategy.contains("首页反馈"));
+        }
+    }
+}
+
+#[tokio::test]
+async fn soft_language_filter_reaches_github_and_explicit_language_stays_hard() {
+    let provider = Arc::new(MockProvider {
+        items: vec![repository(1, "acme/serial")],
+        calls: Mutex::new(vec![]),
+    });
+    let engine = SearchEngine::new(
+        provider,
+        Arc::new(OfflineExpander::default()),
+        RankingWeights::default(),
+    )
+    .with_strict_language(false);
+    let mut request = SearchRequest::new("Python 串口工具");
+    let r = engine.search(request.clone()).await.unwrap();
+    assert_eq!(r.returned_count, 1);
+    assert!(r
+        .generated_queries
+        .iter()
+        .all(|q| !q.query.contains("language:")));
+    request.language = Some("Python".into());
+    let r = engine.search(request).await.unwrap();
+    assert_eq!(r.returned_count, 0);
+    assert!(r
+        .generated_queries
+        .iter()
+        .all(|q| q.query.contains("language:Python")));
+}
+
+#[tokio::test]
+async fn bilingual_full_coverage_beats_popular_partial_matches_and_repeated_synonyms() {
+    let mut items = vec![
+        repository(1, "acme/portable"),
+        repository(2, "acme/collection"),
+        repository(3, "acme/station"),
+    ];
+    items[0].description = Some("ESP32-S3 ESP32S3 ESP32 S3".into());
+    items[0].stars = 100_000;
+    items[1].description = Some("ESP32-S3 e-paper e-ink epaper 墨水屏".into());
+    items[2].description = Some("ESP32-S3 电子墨水屏天气站".into());
+    items[2].stars = 3;
+    let engine = SearchEngine::new(
+        Arc::new(MockProvider {
+            items,
+            calls: Mutex::new(vec![]),
+        }),
+        Arc::new(OfflineExpander::default()),
+        RankingWeights::default(),
+    );
+    let result = engine
+        .search(SearchRequest::new("ESP32-S3 墨水屏天气站"))
+        .await
+        .unwrap();
+    assert_eq!(result.repositories[0].repository.id, 3);
+    for repo in result.repositories {
+        let hits = format!("命中 {}/3 个概念", repo.repository.id);
+        assert!(repo
+            .match_reasons
+            .iter()
+            .any(|reason| reason.contains(&hits)));
+    }
 }
 
 #[derive(Debug)]

@@ -27,8 +27,8 @@ pub use github::{GitHubClient, GitHubProvider};
 pub use governor::{default_cache_root, GovernedProvider, GovernorStats};
 pub use model::{
     ErrorResponse, ExpandedQuery, Expansion, QueryFailure, QueryIntent, Repository,
-    RepositoryResult, ScoreBreakdown, SearchPage, SearchRequest, SearchResponse, TargetKind,
-    SCHEMA_VERSION,
+    RepositoryResult, ScoreBreakdown, SearchConcept, SearchPage, SearchRequest, SearchResponse,
+    TargetKind, SCHEMA_VERSION,
 };
 pub use search::SearchEngine;
 pub use service::{GhScoutService, ServiceSearchInput, ServiceStatus};

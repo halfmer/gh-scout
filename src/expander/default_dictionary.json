@@ -1,7 +1,7 @@
 {
   "terms": [
     {
-      "triggers": ["串口调试", "串口助手", "串口工具"],
+      "triggers": ["串口调试工具", "串口调试", "串口助手", "串口工具", "串口监视器", "串口监视工具", "串口终端", "serial terminal", "serial monitor", "UART debugger", "serial console"],
       "english": ["serial port monitor", "serial debug tool"],
       "aliases": ["serial terminal", "serial monitor", "UART debugger", "serial console"],
       "topics": ["serial", "uart"],
@@ -9,7 +9,7 @@
       "feature": "serial port debugging"
     },
     {
-      "triggers": ["串口", "串行端口", "UART"],
+      "triggers": ["串口", "串行端口"],
       "english": ["serial port", "UART"],
       "aliases": ["serial communication", "RS232", "RS485"],
       "topics": ["serial", "uart"],
@@ -31,7 +31,7 @@
       "feature": "accelerator card"
     },
     {
-      "triggers": ["PCB", "电路板", "印制板", "线路板", "板卡资料", "板卡设计", "开发板", "printed circuit board", "FPGA board", "FPGA-board"],
+      "triggers": ["PCB", "电路板", "印制板", "线路板", "板卡资料", "板卡设计", "开发板", "printed circuit board"],
       "english": ["PCB", "circuit board"],
       "aliases": ["board design"],
       "topics": ["pcb", "open-hardware"],
@@ -86,15 +86,15 @@
       "domain": "computer vision"
     },
     {
-      "triggers": ["大语言模型", "大型语言模型", "LLM"],
+      "triggers": ["大模型", "语言大模型", "大语言模型", "大型语言模型", "LLM", "LLMs"],
       "english": ["large language model", "LLM"],
       "aliases": ["language model", "transformer inference"],
       "topics": ["llm", "large-language-models"],
       "domain": "language models"
     },
     {
-      "triggers": ["本地运行", "本地部署", "本地推理", "离线运行"],
-      "english": ["local inference", "self-hosted"],
+      "triggers": ["本地推理"],
+      "english": ["local inference", "on-device inference"],
       "aliases": ["on-device", "offline inference", "local runtime"],
       "topics": ["self-hosted", "local-ai"],
       "feature": "local deployment"
@@ -122,7 +122,7 @@
       "feature": "cross-platform support"
     },
     {
-      "triggers": ["命令行", "控制台工具"],
+      "triggers": ["命令行", "控制台工具", "命令行工具", "CLI工具", "CLI"],
       "english": ["command line", "CLI"],
       "aliases": ["terminal tool", "console application"],
       "topics": ["cli", "command-line"],
@@ -283,15 +283,15 @@
       "feature": "password management"
     },
     {
-      "triggers": ["笔记软件", "笔记工具", "知识库"],
-      "english": ["note taking", "knowledge base"],
+      "triggers": ["笔记软件", "笔记工具", "笔记", "记笔记", "笔记应用", "笔记本软件"],
+      "english": ["note taking", "note taking app"],
       "aliases": ["personal knowledge management", "notes"],
-      "topics": ["note-taking", "knowledge-base"],
+      "topics": ["note-taking", "notes"],
       "feature": "note taking"
     },
     {
-      "triggers": ["高性能", "低延迟"],
-      "english": ["high performance", "low latency"],
+      "triggers": ["高性能"],
+      "english": ["high performance"],
       "aliases": ["fast", "optimized"],
       "feature": "high performance"
     },
@@ -302,7 +302,7 @@
       "feature": "lightweight"
     },
     {
-      "triggers": ["实时"],
+      "triggers": ["实时", "实时处理", "实时运行"],
       "english": ["real-time", "realtime"],
       "aliases": ["low-latency streaming"],
       "feature": "real-time processing"
@@ -490,9 +490,9 @@
       "domain": "FFT signal processing"
     },
     {
-      "triggers": ["FIR滤波器", "数字滤波", "FIR", "滤波器"],
-      "english": ["FIR filter", "digital filter"],
-      "aliases": ["digital FIR filter", "IIR filter"],
+      "triggers": ["FIR滤波器", "有限冲激响应滤波器", "FIR"],
+      "english": ["FIR filter", "finite impulse response"],
+      "aliases": ["digital FIR filter"],
       "topics": ["digital-filter", "dsp"],
       "domain": "digital filter design"
     },

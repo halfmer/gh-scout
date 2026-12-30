@@ -3,7 +3,7 @@
 const $ = (id) => document.getElementById(id);
 
 const VIEW_META = {
-  search: ["智能搜索", "理解中文意图 → 多策略英文扩展 → 精准排序与类型纠偏"],
+  search: ["智能搜索", "识别技术概念 → 中英文组合检索 → 融合排名与匹配证据"],
   weekly: ["每周开源精选", "统计卡片 · 语言/Star/Topic 分布图表 · Markdown 周报导出"],
   manual: ["使用手册与防限流", "快速上手、工作原理、限流机制、手动调参建议与 FAQ"],
   mcp: ["MCP 与 AI 限制", "把搜索能力安全交给 AI：配额护栏、stdout 纯净、防注入与 Token 安全"],
@@ -422,7 +422,15 @@ function renderSearchResult(data, elapsed) {
   (intent.domains || []).forEach((d) => chips.push('<span class="badge subtle">领域：' + esc(d) + "</span>"));
   (intent.languages || []).forEach((l) => chips.push('<span class="badge subtle">语言线索：' + esc(l) + "</span>"));
   (intent.platforms || []).forEach((p) => chips.push('<span class="badge subtle">平台：' + esc(p) + "</span>"));
-  (intent.english_terms || []).slice(0, 12).forEach((t) => chips.push('<span class="badge">术语：' + esc(t) + "</span>"));
+  if (intent.concepts?.length) {
+    intent.concepts.forEach((c) => {
+      const names = [c.term, ...(c.variants || [])].join(" / ");
+      chips.push('<span class="badge" title="' + esc(names) + '">' +
+        (c.modifier ? "补充条件 · " : "核心词 · ") + esc(c.term) + "</span>");
+    });
+  } else {
+    (intent.english_terms || []).slice(0, 12).forEach((t) => chips.push('<span class="badge">' + esc(t) + "</span>"));
+  }
   $("intentChips").innerHTML = chips.join("");
 
   const ql = data.generated_queries || [];
@@ -450,7 +458,7 @@ function renderSearchResult(data, elapsed) {
   $("searchWarnings").innerHTML = warnHtml;
   $("resultsSummary").innerHTML =
     "返回 <strong>" + esc(data.returned_count) + "</strong> 条 / 候选池 <strong>" + esc(data.total_candidates) +
-    "</strong> 个仓库 · 执行查询 <strong>" + ql.length + "</strong> 组 · 耗时 <strong>" + esc(elapsed) + "s</strong>";
+    "</strong> 个仓库 · 生成查询 <strong>" + ql.length + "</strong> 组 · 耗时 <strong>" + esc(elapsed) + "s</strong>";
   renderRepoList();
 }
 

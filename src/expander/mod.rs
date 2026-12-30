@@ -1,5 +1,7 @@
 mod ai;
+mod lexicon;
 mod offline;
+mod planner;
 
 use async_trait::async_trait;
 use serde::Deserialize;
@@ -13,6 +15,16 @@ use crate::{ExpandedQuery, Expansion, QueryIntent, SearchError, SearchRequest};
 #[async_trait]
 pub trait QueryExpander: Send + Sync {
     async fn expand(&self, request: &SearchRequest) -> Result<Expansion, SearchError>;
+
+    /// 利用首页结果改写最后一个检索式。自定义扩展器默认保留原有计划。
+    fn follow_up(
+        &self,
+        _request: &SearchRequest,
+        _expansion: &Expansion,
+        _top: &[&crate::Repository],
+    ) -> Option<ExpandedQuery> {
+        None
+    }
 }
 
 #[derive(Debug, Clone)]
@@ -112,9 +124,7 @@ fn mandatory_qualifiers(request: &SearchRequest, intent: &QueryIntent) -> Vec<St
     if !request.include_archived {
         qualifiers.push("archived:false".to_owned());
     }
-    if !request.include_forks {
-        qualifiers.push("fork:false".to_owned());
-    }
+    qualifiers.push(format!("fork:{}", request.include_forks));
     qualifiers
 }
 

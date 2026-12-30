@@ -1,14 +1,16 @@
+mod bm25;
 use chrono::{DateTime, Utc};
 
 use crate::{
     config::RankingWeights, ExpandedQuery, QueryIntent, Repository, RepositoryResult,
-    ScoreBreakdown, SearchRequest, TargetKind,
+    ScoreBreakdown, SearchConcept, SearchRequest, TargetKind,
 };
 
 #[derive(Debug, Clone)]
 pub(crate) struct Candidate {
     pub repository: Repository,
     pub queries: Vec<ExpandedQuery>,
+    positions: Vec<usize>,
 }
 
 impl Candidate {
@@ -16,31 +18,48 @@ impl Candidate {
         Self {
             repository,
             queries: Vec::new(),
+            positions: Vec::new(),
         }
     }
 
-    pub fn add_query(&mut self, query: &ExpandedQuery) {
+    pub fn add_query(&mut self, query: &ExpandedQuery, position: usize) {
         if !self.queries.iter().any(|hit| hit.id == query.id) {
             self.queries.push(query.clone());
+            self.positions.push(position);
         }
+    }
+
+    pub fn in_top(&self, limit: usize) -> bool {
+        self.positions.iter().any(|&p| p <= limit)
     }
 }
 
 pub(crate) fn rank_candidates(
-    mut candidates: Vec<Candidate>,
+    candidates: Vec<Candidate>,
     total_queries: usize,
     request: &SearchRequest,
     intent: &QueryIntent,
     weights: &RankingWeights,
     now: DateTime<Utc>,
 ) -> Vec<RepositoryResult> {
-    for candidate in &mut candidates {
-        candidate
-            .queries
-            .sort_by(|left, right| left.id.cmp(&right.id));
-    }
     let semantic_scores = compute_semantic_similarity(intent, &candidates);
+    // 旧的外部扩展器可能只提供 english_terms。所有字段统一按概念计数。
+    let fallback;
+    let concepts = if intent.concepts.is_empty() {
+        fallback = scoring_terms(intent)
+            .into_iter()
+            .map(|term| SearchConcept {
+                term,
+                ..Default::default()
+            })
+            .collect::<Vec<_>>();
+        &fallback
+    } else {
+        &intent.concepts
+    };
+    let lexical_scores = bm25::score(concepts, &candidates);
     let ctx = RankContext {
+        concept_count: concepts.len(),
         total_queries,
         request,
         intent,
@@ -55,7 +74,7 @@ pub(crate) fn rank_candidates(
                 .get(index)
                 .cloned()
                 .unwrap_or((0.0, Vec::new()));
-            rank_candidate(candidate, &ctx, cosine, &shared)
+            rank_candidate(candidate, &ctx, cosine, &shared, &lexical_scores[index])
         })
         .collect::<Vec<_>>();
     results.sort_by(|left, right| {
@@ -69,6 +88,7 @@ pub(crate) fn rank_candidates(
 }
 
 struct RankContext<'a> {
+    concept_count: usize,
     total_queries: usize,
     request: &'a SearchRequest,
     intent: &'a QueryIntent,
@@ -81,8 +101,10 @@ fn rank_candidate(
     ctx: &RankContext<'_>,
     semantic_cosine: f64,
     semantic_shared: &[String],
+    lexical: &bm25::Evidence,
 ) -> RepositoryResult {
     let RankContext {
+        concept_count,
         total_queries,
         request,
         intent,
@@ -90,49 +112,9 @@ fn rank_candidate(
         now,
     } = *ctx;
     let repository = candidate.repository;
-    let all_terms = scoring_terms(intent);
-    // 短于 4 字符的单 token 缩写（如 HDL、RTL）在同领域仓库里极普遍，噪声大；
-    // 当存在更具区分度的短语/长词时，用高区分度词参与字段文本比例计算，避免泛缩写独拿满分。
-    let specific_terms: Vec<String> = all_terms
-        .iter()
-        .filter(|term| term.chars().count() >= 4 || term.contains(char::is_whitespace))
-        .cloned()
-        .collect();
-    let terms: Vec<String> = if specific_terms.len() >= 2 {
-        specific_terms
-    } else {
-        all_terms.clone()
-    };
-    let denominator = terms.len().clamp(1, 10) as f64;
-
-    let name_norm = repository.full_name.to_lowercase().replace(['-', '_'], " ");
-    let description = repository
-        .description
-        .as_deref()
-        .unwrap_or("")
-        .to_lowercase();
-    let topics = repository
-        .topics
-        .iter()
-        .map(|topic| topic.to_lowercase().replace(['-', '_'], " "))
-        .collect::<Vec<_>>();
-    let topics_joined = topics.join(" ");
-
-    let name_hits = matching_terms(&terms, &name_norm);
-    let description_hits = matching_terms(&terms, &description);
-    let topic_hits = matching_terms(&terms, &topics_joined);
-
-    let phrase_terms: Vec<&String> = all_terms
-        .iter()
-        .filter(|term| term.chars().count() >= 5 && term.contains(char::is_whitespace))
-        .take(6)
-        .collect();
-    let combined_text = format!("{name_norm} {description} {topics_joined}");
-    let phrase_hits: Vec<String> = phrase_terms
-        .into_iter()
-        .filter(|term| text_matches_term(&combined_text, term))
-        .cloned()
-        .collect();
+    let denominator = concept_count.clamp(1, 10) as f64;
+    let [name_hits, description_hits, topic_hits] = &lexical.fields;
+    let phrase_hits = &lexical.phrases;
 
     let readme_evidence = candidate.queries.iter().any(|query| {
         query
@@ -143,26 +125,53 @@ fn rank_candidate(
 
     let mut reasons = Vec::new();
     let mut score = ScoreBreakdown::default();
+    score.bm25 = round(weights.bm25 * lexical.score);
+    if score.bm25 > 0.0 {
+        reasons.push(format!(
+            "BM25F 命中 {}/{} 个概念（{}）",
+            lexical.hits.len(),
+            concept_count,
+            preview(&lexical.hits)
+        ));
+    }
+    // RRF 的位置从 1 起算，跨页连续。同一查询重复出现同一仓库只用首次位置。
+    const K: f64 = 60.0;
+    // 命中位置与查询成对迭代，不能单独对查询排序。宽泛 README 查询的权重较低。
+    let rrf: f64 = candidate
+        .queries
+        .iter()
+        .zip(&candidate.positions)
+        .map(|(q, &p)| scope_quality(q) / (K + p as f64))
+        .sum();
+    score.rank_fusion = round(weights.rank_fusion * (K + 1.0) * rrf / total_queries.max(1) as f64);
+    if score.rank_fusion > 0.0 {
+        if let Some(best) = candidate.positions.iter().min() {
+            reasons.push(format!(
+                "加权 RRF 融合 {} 组命中，单组最高第 {best} 名",
+                candidate.positions.len()
+            ));
+        }
+    }
     if !name_hits.is_empty() {
         let ratio = (name_hits.len() as f64 / denominator).sqrt().min(1.0);
         score.text_relevance += weights.name_match * ratio;
-        reasons.push(format!("名称命中关键词：{}", preview(&name_hits)));
+        reasons.push(format!("名称命中关键词：{}", preview(name_hits)));
     }
     if !description_hits.is_empty() {
         let ratio = (description_hits.len() as f64 / denominator)
             .sqrt()
             .min(1.0);
         score.text_relevance += weights.description_match * ratio;
-        reasons.push(format!("描述命中关键词：{}", preview(&description_hits)));
+        reasons.push(format!("描述命中关键词：{}", preview(description_hits)));
     }
     if !topic_hits.is_empty() {
         let ratio = (topic_hits.len() as f64 / denominator).sqrt().min(1.0);
         score.text_relevance += weights.topic_match * ratio;
-        reasons.push(format!("Topics 命中关键词：{}", preview(&topic_hits)));
+        reasons.push(format!("Topics 命中关键词：{}", preview(topic_hits)));
     }
     if !phrase_hits.is_empty() {
         score.text_relevance += weights.specific_phrase_bonus * (phrase_hits.len().min(3) as f64);
-        reasons.push(format!("命中具体功能短语：{}", preview(&phrase_hits)));
+        reasons.push(format!("命中具体功能短语：{}", preview(phrase_hits)));
     }
     if readme_evidence {
         score.text_relevance += weights.readme_match;
@@ -293,6 +302,8 @@ fn rank_candidate(
     score.penalties = round(score.penalties);
     score.total = round(
         score.text_relevance
+            + score.bm25
+            + score.rank_fusion
             + score.query_coverage
             + score.community
             + score.maintenance
@@ -613,14 +624,6 @@ fn scoring_terms(intent: &QueryIntent) -> Vec<String> {
     });
     terms.truncate(40);
     terms
-}
-
-fn matching_terms(terms: &[String], text: &str) -> Vec<String> {
-    terms
-        .iter()
-        .filter(|term| text_matches_term(text, term))
-        .cloned()
-        .collect()
 }
 
 /// 对纯英文技术词使用非字母数字边界匹配，避免短词（如 ai、ip）误命中 main、script 等单词内部。
@@ -944,10 +947,12 @@ mod tests {
                 Candidate {
                     repository: popular,
                     queries: vec![query("q1")],
+                    positions: Vec::new(),
                 },
                 Candidate {
                     repository: relevant,
                     queries: vec![query("q1"), query("q2")],
+                    positions: Vec::new(),
                 },
             ],
             2,
@@ -988,10 +993,12 @@ mod tests {
                 Candidate {
                     repository: driver_repo,
                     queries: vec![query("q1")],
+                    positions: Vec::new(),
                 },
                 Candidate {
                     repository: tool_repo,
                     queries: vec![query("q1")],
+                    positions: Vec::new(),
                 },
             ],
             2,
@@ -1041,10 +1048,12 @@ mod tests {
                 Candidate {
                     repository: rtlcss_repo,
                     queries: vec![query("q1")],
+                    positions: Vec::new(),
                 },
                 Candidate {
                     repository: fpga_repo,
                     queries: vec![query("q1")],
+                    positions: Vec::new(),
                 },
             ],
             1,
@@ -1112,10 +1121,12 @@ mod tests {
                 Candidate {
                     repository: generic_hdl,
                     queries: vec![generic_query],
+                    positions: Vec::new(),
                 },
                 Candidate {
                     repository: vision,
                     queries: vec![combo_query],
+                    positions: Vec::new(),
                 },
             ],
             6,
