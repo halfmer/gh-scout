@@ -37,11 +37,7 @@ impl OfflineExpander {
             .terms
             .iter()
             .chain(self.dictionary().terms.iter())
-            .filter(|rule| {
-                rule.triggers
-                    .iter()
-                    .any(|trigger| trigger_matches(query_text, trigger))
-            })
+            .filter(|rule| triggers(rule).any(|trigger| trigger_matches(query_text, trigger)))
             .collect()
     }
 
@@ -79,6 +75,38 @@ impl OfflineExpander {
             push_unique(&mut intent.languages, language);
         }
         intent.target_kind = detect_target_kind(&request.query);
+        let has = |term: &str| intent.english_terms.iter().any(|v| v == term);
+        let card = has("accelerator card");
+        let pcb = has("PCB") || has("schematic") || has("PCB layout");
+        let fpga = has("FPGA");
+        let layout = trigger_matches(&request.query, "layout");
+        let accelerator = trigger_matches(&request.query, "accelerator");
+        if request.board_pairs
+            || (intent.target_kind == TargetKind::General
+                && (card
+                    || pcb
+                    || (fpga
+                        && (accelerator
+                            || layout
+                            || has("KiCad")
+                            || has("Altium")
+                            || has("EasyEDA")))))
+        {
+            intent.target_kind = TargetKind::Board;
+            if !card && accelerator {
+                push_unique(&mut intent.features, "accelerator card");
+                push_unique(&mut intent.english_terms, "accelerator");
+            }
+            if layout || request.board_pairs {
+                push_unique(&mut intent.features, "PCB layout");
+                push_unique(&mut intent.english_terms, "PCB layout");
+            }
+            if request.board_pairs {
+                push_unique(&mut intent.features, "schematic");
+                push_unique(&mut intent.english_terms, "schematic");
+                push_unique(&mut intent.constraints, "board_pairs");
+            }
+        }
         if let Some(language) = &request.language {
             push_unique(&mut intent.languages, language);
             push_unique(&mut intent.constraints, format!("language:{language}"));
@@ -104,6 +132,9 @@ impl OfflineExpander {
         topics: &[String],
     ) -> (Vec<QueryDraft>, Option<String>) {
         let mut raw_fallback = residual_query(&request.query, rules);
+        if intent.target_kind == TargetKind::Board {
+            return (board_queries(intent, rules, raw_fallback.as_deref()), None);
+        }
         if !intent.english_terms.is_empty()
             && raw_fallback.as_deref().is_some_and(|raw| {
                 intent
@@ -324,6 +355,153 @@ impl OfflineExpander {
     }
 }
 
+/// 英文规范短语也可触发同一规则，避免在中英混排时只识别 FPGA 等缩写。
+/// 不自动反向匹配别名或短词，例如 RTL、IP 和 CAN。
+fn triggers(rule: &TermRule) -> impl Iterator<Item = &String> {
+    rule.triggers
+        .iter()
+        .chain(rule.english.iter().filter(|term| term.contains(' ')))
+}
+
+/// 将板卡、原理图、布板作为同一个设计需求规划。每条都保留硬件锚点，
+/// 同时覆盖中文 README 和只提到工具名称的英文工程。
+fn board_queries(
+    intent: &QueryIntent,
+    rules: &[&TermRule],
+    residual: Option<&str>,
+) -> Vec<QueryDraft> {
+    let has = |term: &str| {
+        intent
+            .english_terms
+            .iter()
+            .chain(&intent.features)
+            .any(|s| s == term)
+    };
+    let card = has("accelerator card");
+    let design = has("schematic") || has("PCB layout") || has("PCB");
+    let mut anchors = Vec::new();
+    if has("FPGA") {
+        push_unique(&mut anchors, "FPGA");
+    }
+    if has("PCIe") {
+        push_unique(&mut anchors, "PCIe");
+    }
+    // 保留器件名称和料号。M.2 中的点会在 residual_query 中被当作标点。
+    if trigger_matches(&intent.original_query, "M.2") {
+        push_unique(&mut anchors, "M.2");
+    }
+    if let Some(raw) = residual {
+        for word in raw.split(|c: char| !(c.is_ascii_alphanumeric() || matches!(c, '-' | '_'))) {
+            if (word.chars().any(|c| c.is_ascii_digit())
+                && word.chars().any(|c| c.is_ascii_alphabetic()))
+                || matches!(
+                    word.to_ascii_lowercase().as_str(),
+                    "zynq"
+                        | "kintex"
+                        | "artix"
+                        | "spartan"
+                        | "cyclone"
+                        | "gowin"
+                        | "xilinx"
+                        | "altera"
+                        | "lattice"
+                        | "arduino"
+                        | "ultrascale"
+                        | "versal"
+                )
+            {
+                push_unique(&mut anchors, word.trim_matches(['-', '_']));
+            }
+        }
+    }
+    for rule in rules {
+        if rule.domain.is_some() && !is_modifier_rule(rule) {
+            if let Some(term) = rule.english.first() {
+                if !matches!(term.as_str(), "PCB" | "PCI Express" | "EDA") {
+                    push_unique(&mut anchors, term);
+                }
+            }
+        }
+    }
+    anchors.truncate(3);
+    let mut tools = ["KiCad", "Altium", "EasyEDA", "EAGLE"]
+        .into_iter()
+        .filter(|s| has(s));
+    let eda = match (tools.next(), tools.next()) {
+        (Some(tool), None) => Some(tool),
+        _ => None,
+    };
+    if let Some(tool) = eda {
+        push_unique(&mut anchors, tool);
+    }
+    let mut drafts = Vec::new();
+    let mut add = |words: &[&str], scope: &str, strategy: &str| {
+        let mut terms = anchors.clone();
+        for word in words {
+            push_unique(&mut terms, *word);
+        }
+        let query = terms
+            .iter()
+            .map(|s| quote_term(s))
+            .collect::<Vec<_>>()
+            .join(" ");
+        drafts.push(QueryDraft::new(
+            format!("{query} in:{scope}"),
+            strategy,
+            terms,
+        ));
+    };
+    let broad = "name,description,readme";
+    let narrow = "name,description";
+    if card && !design {
+        add(&["accelerator card"], broad, "加速卡交集精准召回");
+        add(&["PCIe", "board"], narrow, "PCIe 板卡参考");
+        add(&["加速卡"], broad, "中文加速卡资料");
+        add(&["accelerator", "PCB"], broad, "加速卡电路设计");
+        add(&["accelerator board"], broad, "加速板英文别名");
+        add(&["PCIe", eda.unwrap_or("KiCad")], broad, "PCIe 开源硬件");
+        add(&["acceleration card"], broad, "加速卡英文别名");
+        add(&["PCIe", "原理图"], broad, "中文板卡原理图");
+        return drafts;
+    }
+    let mut first = vec!["schematic", "PCB"];
+    if card {
+        first.insert(0, "accelerator");
+    }
+    add(&first, broad, "板卡原理图与 PCB 交集精准召回");
+    let mut source = vec![];
+    if card {
+        source.push("PCIe");
+    } else if anchors.is_empty() {
+        source.push("PCB");
+    }
+    if eda.is_none() {
+        source.push("KiCad");
+    } else {
+        source.push("PCB");
+    }
+    add(&source, if card { broad } else { narrow }, "板卡设计源文件");
+    add(&["原理图", "PCB"], broad, "中文原理图与布板资料");
+    if card {
+        add(&["PCIe", "board"], narrow, "PCIe 板卡参考");
+        add(&["加速卡", "原理图"], broad, "中文加速卡原理图");
+        add(&["PCIe", eda.unwrap_or("Altium")], broad, "PCIe 板卡工程");
+        add(
+            &["accelerator card", "PCB layout"],
+            broad,
+            "加速卡 PCB 布局",
+        );
+        add(&["PCIe", "schematic", "PCB"], broad, "PCIe 原理图与布板");
+    } else {
+        add(&["schematic", "layout"], broad, "原理图与布局布线");
+        add(&[eda.unwrap_or("Altium"), "PCB"], broad, "PCB 设计工程");
+        add(&["PCB", "board"], narrow, "板卡硬件设计");
+        add(&["schematics", "PCB"], broad, "多页原理图与 PCB");
+        add(&["硬件", "PCB"], broad, "中文开源硬件");
+    }
+    drafts
+}
+
 #[async_trait]
 impl QueryExpander for OfflineExpander {
     async fn expand(&self, request: &SearchRequest) -> Result<Expansion, SearchError> {
@@ -444,8 +622,7 @@ fn is_modifier_rule(rule: &TermRule) -> bool {
 }
 
 fn longest_matched_trigger(rule: &TermRule, normalized_query: &str) -> String {
-    rule.triggers
-        .iter()
+    triggers(rule)
         .map(|trigger| trigger.trim().to_lowercase())
         .filter(|trigger| trigger_matches(normalized_query, trigger))
         .max_by_key(|trigger| trigger.chars().count())
@@ -565,7 +742,7 @@ fn contains_ascii_word(text: &str, needle: &str) -> bool {
 fn residual_query(query: &str, rules: &[&TermRule]) -> Option<String> {
     let mut residual = query.to_owned();
     for rule in rules {
-        for trigger in &rule.triggers {
+        for trigger in triggers(rule) {
             residual = replace_case_insensitive(&residual, trigger);
         }
     }
@@ -625,8 +802,8 @@ fn replace_case_insensitive(input: &str, needle: &str) -> String {
         return input.to_owned();
     }
     if !trimmed.is_ascii() {
-        let lower_input = input.to_lowercase();
-        let lower_needle = trimmed.to_lowercase();
+        let lower_input = input.to_ascii_lowercase();
+        let lower_needle = trimmed.to_ascii_lowercase();
         let mut offset = 0;
         let mut rebuilt = String::new();
         while let Some(rel) = lower_input[offset..].find(&lower_needle) {
@@ -643,7 +820,7 @@ fn replace_case_insensitive(input: &str, needle: &str) -> String {
         return rebuilt;
     }
     // 纯 ASCII 触发词仅移除满足词边界的整词，避免把 "cross" 里的 "ros" 抠掉。
-    let haystack = input.to_lowercase().replace('_', "-");
+    let haystack = input.to_ascii_lowercase().replace('_', "-");
     let target = trimmed.to_lowercase().replace('_', "-");
     let mut rebuilt = String::new();
     let mut cursor = 0usize;
@@ -774,6 +951,69 @@ mod tests {
             replace_case_insensitive("FPGA image processing", "FPGA"),
             "  image processing"
         );
+    }
+
+    #[tokio::test]
+    async fn board_queries_keep_chinese_and_english_intersections_even_with_small_budget() {
+        let expander = OfflineExpander::default();
+        let mut previous = None;
+        for text in [
+            "我想艘fpga加速卡，我还想搜pcb原理图和画板，两个一起都要",
+            "FPGA accelerator card schematics and PCB layout",
+            "FPGA 加速卡 schematic + PCB布线",
+            "现场可编程门阵列加速板 电路图和布板",
+        ] {
+            let mut req = SearchRequest::new(text);
+            req.max_queries = 3;
+            req.min_stars = Some(2);
+            req.topic = Some("hardware".into());
+            let expansion = expander.expand(&req).await.unwrap();
+            assert_eq!(expansion.intent.target_kind, TargetKind::Board);
+            assert_eq!(expansion.intent.original_query, text);
+            assert!(expansion.intent.languages.is_empty());
+            let queries = expansion.queries;
+            assert_eq!(queries.len(), 3);
+            assert!(queries[0].query.contains("FPGA accelerator schematic PCB"));
+            assert!(queries[1].query.contains("FPGA PCIe KiCad"));
+            assert!(queries[2].query.contains("FPGA 原理图 PCB"));
+            assert!(queries.iter().all(|q| q
+                .query
+                .ends_with("stars:>=2 topic:hardware archived:false fork:false")));
+            if let Some(last) = previous {
+                assert_eq!(queries, last);
+            }
+            previous = Some(queries);
+        }
+    }
+
+    #[tokio::test]
+    async fn distinguish_boards_drivers_and_generic_pcb_design() {
+        let expander = OfflineExpander::default();
+        for text in ["fpga加速卡", "FPGA accelerator-card"] {
+            let result = expander.expand(&SearchRequest::new(text)).await.unwrap();
+            assert!(result.queries[0]
+                .query
+                .contains("FPGA \"accelerator card\""));
+            assert!(result.queries.iter().any(|q| q.query.contains("加速卡")));
+        }
+        let pcb = expander
+            .expand(&SearchRequest::new("STM32 PCB原理图和画板 Altium"))
+            .await
+            .unwrap();
+        assert!(pcb.queries.iter().all(|q| q.query.contains("STM32")
+            && q.query.contains("Altium")
+            && !q.query.contains("FPGA")));
+        let driver = expander
+            .expand(&SearchRequest::new("FPGA 加速卡驱动"))
+            .await
+            .unwrap();
+        assert_eq!(driver.intent.target_kind, TargetKind::Driver);
+        let image = expander
+            .expand(&SearchRequest::new("FPGA image processing"))
+            .await
+            .unwrap();
+        assert!(image.queries[0].query.contains("image processing"));
+        assert!(image.queries[0].query.contains("FPGA"));
     }
 
     #[tokio::test]

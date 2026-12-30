@@ -57,10 +57,19 @@ pub fn render_table(response: &SearchResponse) -> String {
             compact(&result.match_reasons.join("；"), 140),
         ]);
     }
-    format!(
+    let mut output = format!(
         "返回 {} 个仓库；去重并过滤后共有 {} 个候选。\n{}",
         response.returned_count, response.total_candidates, table
-    )
+    );
+    for result in &response.repositories {
+        for pair in &result.board_pairs {
+            output.push_str(&format!(
+                "\n{} · {}\n原理图  {}\nPCB     {}\n",
+                result.repository.full_name, pair.format, pair.schematic_url, pair.pcb_url
+            ));
+        }
+    }
+    output
 }
 
 fn compact(value: &str, maximum: usize) -> String {
@@ -120,6 +129,7 @@ mod tests {
                 },
                 matched_queries: vec!["serial in:name".to_owned()],
                 readme_evidence: false,
+                board_pairs: vec![],
                 match_reasons: vec!["名称命中关键词：serial".to_owned()],
             }],
             returned_count: 1,

@@ -1,5 +1,6 @@
 /target
 /gh-scout.exe
+/board-references/samples/
 **/*.rs.bk
 .env
 *.log

@@ -222,6 +222,99 @@ struct ReadmeRerankMock {
     limit_on_readme: bool,
 }
 
+#[derive(Default)]
+struct BoardMock {
+    checked: Mutex<Vec<String>>,
+    rate_limit: bool,
+}
+
+#[async_trait]
+impl GitHubProvider for BoardMock {
+    async fn search_repositories(&self, _: &str, _: u32, _: u8) -> Result<SearchPage, SearchError> {
+        let mut card = repository(1, "acme/m2-fpga-accelerator");
+        card.description = Some("Artix-7 PCIe accelerator board".into());
+        let mut adapter = repository(2, "acme/pcie-adapter");
+        adapter.description = Some("KiCad schematic PCB layout adapter".into());
+        let mut driver = repository(3, "acme/fpga-driver");
+        driver.description = Some("PCIe FPGA driver".into());
+        driver.stars = 100_000;
+        Ok(SearchPage {
+            total_count: 3,
+            items: vec![driver, adapter, card],
+            ..Default::default()
+        })
+    }
+
+    async fn fetch_board_files(
+        &self,
+        name: &str,
+    ) -> Result<Option<gh_scout::BoardFiles>, SearchError> {
+        let mut checked = self.checked.lock().unwrap();
+        checked.push(name.into());
+        if self.rate_limit && checked.len() == 2 {
+            return Err(SearchError::RateLimited {
+                message: "rate limit".into(),
+                reset_at: None,
+            });
+        }
+        let pcb = if name.ends_with("accelerator") {
+            "card.kicad_pcb"
+        } else {
+            "layout.png"
+        };
+        Ok(Some(gh_scout::BoardFiles::from_paths(
+            name,
+            ["card.kicad_sch", pcb],
+            false,
+        )))
+    }
+}
+
+#[tokio::test]
+async fn board_mode_prefers_the_card_and_never_invents_file_evidence() {
+    let provider = Arc::new(BoardMock::default());
+    let engine = SearchEngine::new(
+        provider.clone(),
+        Arc::new(OfflineExpander::default()),
+        RankingWeights::default(),
+    );
+    let mut req = SearchRequest::new("FPGA 加速卡 PCB原理图和画板");
+    let result = engine.search(req.clone()).await.unwrap();
+    assert_eq!(result.repositories[0].repository.id, 1);
+    assert!(provider.checked.lock().unwrap().is_empty());
+    assert!(result.repositories.iter().all(|r| r.board_pairs.is_empty()));
+    req.board_pairs = true;
+    let result = engine.search(req).await.unwrap();
+    assert_eq!(result.total_candidates, 3);
+    assert_eq!(result.returned_count, 1);
+    assert_eq!(result.repositories[0].board_pairs[0].format, "KiCad");
+    assert!(!result.partial);
+}
+
+#[tokio::test]
+async fn file_verification_obeys_budget_and_stops_on_rate_limit() {
+    for (rate_limit, budget, expected) in [(true, 10, 2), (false, 4, 1)] {
+        let provider = Arc::new(BoardMock {
+            rate_limit,
+            ..Default::default()
+        });
+        let engine = SearchEngine::new(
+            provider.clone(),
+            Arc::new(OfflineExpander::default()),
+            RankingWeights::default(),
+        )
+        .with_request_budget(Some(budget));
+        let mut req = SearchRequest::new("FPGA accelerator card");
+        req.max_queries = 3;
+        req.board_pairs = true;
+        let result = engine.search(req).await.unwrap();
+        assert!(result.partial);
+        assert_eq!(result.returned_count, 1);
+        assert_eq!(provider.checked.lock().unwrap().len(), expected);
+        assert_eq!(result.failures.len(), usize::from(rate_limit));
+    }
+}
+
 #[async_trait]
 impl GitHubProvider for ReadmeRerankMock {
     async fn search_repositories(

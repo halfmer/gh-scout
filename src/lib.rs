@@ -2,6 +2,7 @@
 //!
 //! CLI 只是本库的一层薄封装；其他 Rust 程序可注入自己的 provider 和查询扩展器。
 
+pub mod board;
 pub mod config;
 pub mod error;
 pub mod expander;
@@ -16,6 +17,7 @@ pub mod search;
 pub mod service;
 pub mod weekly;
 
+pub use board::{BoardFiles, BoardPair};
 pub use config::{
     AiConfig, AppConfig, Dictionary, GuardConfig, RankingWeights, SearchConfig, TermRule,
 };

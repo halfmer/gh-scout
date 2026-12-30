@@ -80,6 +80,10 @@ struct Cli {
     #[arg(long)]
     deep_readme: bool,
 
+    /// 逐个核对 GitHub 文件树，只返回同目录有原理图和 PCB 源文件的仓库（消耗 Core 配额）
+    #[arg(long)]
+    board_pairs: bool,
+
     /// README 精排考察的初排候选数（1-8，默认 3；单独指定本参数也会自动开启 README 精排）
     #[arg(long, value_name = "数量", value_parser = clap::builder::RangedI64ValueParser::<usize>::new().range(1..=8))]
     readme_top: Option<usize>,
@@ -244,6 +248,7 @@ async fn run_search(
         request_budget: Some(config.guard.max_requests_per_search),
         deep_readme: cli.deep_readme || cli.readme_top.is_some(),
         readme_top_n: cli.readme_top,
+        board_pairs: cli.board_pairs,
     };
 
     let response = service.search(input).await?;

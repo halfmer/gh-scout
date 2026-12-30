@@ -8,7 +8,7 @@ use reqwest::{
 };
 use serde::{Deserialize, Serialize};
 
-use crate::{Repository, SearchConfig, SearchError, SearchPage};
+use crate::{BoardFiles, Repository, SearchConfig, SearchError, SearchPage};
 
 const GITHUB_API_BASE: &str = "https://api.github.com";
 const API_VERSION: &str = "2022-11-28";
@@ -42,6 +42,24 @@ pub trait GitHubProvider: Send + Sync {
         let _ = full_name;
         Ok(None)
     }
+
+    /// 默认不提供文件树。None 表示无法核对，不等于仓库没有设计文件。
+    async fn fetch_board_files(&self, _full_name: &str) -> Result<Option<BoardFiles>, SearchError> {
+        Ok(None)
+    }
+}
+
+#[derive(Deserialize)]
+struct GitTree {
+    truncated: bool,
+    tree: Vec<TreeEntry>,
+}
+
+#[derive(Deserialize)]
+struct TreeEntry {
+    path: String,
+    mode: String,
+    size: Option<u64>,
 }
 
 /// GitHub 官方 REST API v3 客户端。
@@ -319,6 +337,51 @@ impl GitHubProvider for GitHubClient {
 
     async fn fetch_readme_text(&self, full_name: &str) -> Result<Option<String>, SearchError> {
         self.request_readme(full_name).await
+    }
+
+    async fn fetch_board_files(&self, full_name: &str) -> Result<Option<BoardFiles>, SearchError> {
+        validate_repo_full_name(full_name)?;
+        let mut request = self
+            .client
+            .get(format!(
+                "{}/repos/{full_name}/git/trees/HEAD?recursive=1",
+                self.base_url
+            ))
+            .header(ACCEPT, "application/vnd.github+json")
+            .header("X-GitHub-Api-Version", API_VERSION);
+        if let Some(token) = &self.token {
+            request = request.bearer_auth(token);
+        }
+        let network_error = |_| SearchError::Network("读取 GitHub 仓库目录失败".to_owned());
+        let mut response = request.send().await.map_err(network_error)?;
+        if response.status() == StatusCode::NOT_FOUND {
+            return Ok(None);
+        }
+        if !response.status().is_success() {
+            let limited = is_rate_limited(&response).await;
+            return Err(classify_error(response, limited).await);
+        }
+        let mut bytes = Vec::new();
+        while let Some(chunk) = response.chunk().await.map_err(network_error)? {
+            if bytes.len() + chunk.len() > 8 * 1024 * 1024 {
+                return Err(SearchError::Provider("仓库目录超过 8 MiB，无法核对".into()));
+            }
+            bytes.extend_from_slice(&chunk);
+        }
+        let tree: GitTree = serde_json::from_slice(&bytes)
+            .map_err(|_| SearchError::Provider("无法解析 GitHub 仓库目录".into()))?;
+        let paths = tree
+            .tree
+            .iter()
+            .filter(|e| {
+                matches!(e.mode.as_str(), "100644" | "100755") && e.size.is_some_and(|n| n > 0)
+            })
+            .map(|e| e.path.as_str());
+        Ok(Some(BoardFiles::from_paths(
+            full_name,
+            paths,
+            tree.truncated,
+        )))
     }
 }
 

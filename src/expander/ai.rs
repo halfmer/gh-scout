@@ -62,6 +62,7 @@ impl AiExpander {
         let system_prompt = r#"你是 GitHub 技术搜索查询规划器。保留用户核心意图，把中文或混合需求翻译为准确的英文技术术语。
 只返回一个 JSON 对象，不要 Markdown：{"translations":["..."],"domains":["..."],"features":["..."],"queries":["..."]}。
 queries 给出 3 到 6 个有策略差异的 GitHub 仓库搜索语句，可使用 in:name,description,readme 和 topic:。
+板卡需求应保留器件和接口，组合检索 schematic、PCB layout、KiCad 等设计资料及中文原理图，避免只搜驱动或 HDL。
 不要生成 language:、stars:、pushed:、archived: 或 fork: 条件，调用方会统一添加；不要虚构版本、仓库名或过滤约束。"#;
         let user_prompt = serde_json::json!({
             "original_query": original_query,
@@ -161,7 +162,7 @@ impl QueryExpander for AiExpander {
                 for feature in payload.features {
                     push_unique(&mut expansion.intent.features, feature);
                 }
-                let mut drafts = payload
+                let ai_drafts = payload
                     .queries
                     .into_iter()
                     .filter(|query| {
@@ -177,13 +178,20 @@ impl QueryExpander for AiExpander {
                         )
                     })
                     .collect::<Vec<_>>();
-                drafts.extend(expansion.queries.iter().map(|query| {
+                let mut offline = expansion.queries.iter().map(|query| {
                     QueryDraft::new(
                         query.query.clone(),
                         query.strategy.clone(),
                         query.terms.clone(),
                     )
-                }));
+                });
+                // 板卡查询先保留双语交集和工程格式，避免 AI 填满预算后丢失硬件锚点。
+                let mut drafts = Vec::new();
+                if expansion.intent.target_kind == crate::TargetKind::Board {
+                    drafts.extend(offline.by_ref().take(3));
+                }
+                drafts.extend(ai_drafts);
+                drafts.extend(offline);
                 expansion.queries = finalize_queries(request, &expansion.intent, drafts);
                 expansion
                     .warnings

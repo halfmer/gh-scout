@@ -242,6 +242,11 @@ async fn route_request(
                 APP_JS.as_bytes().to_vec(),
             ),
             "/favicon.ico" => (204, "image/x-icon", Vec::new()),
+            "/api/board-catalog" => (
+                200,
+                json_type,
+                include_bytes!("../board-references/catalog.json").to_vec(),
+            ),
             "/api/status" => match serde_json::to_vec(&service.status()) {
                 Ok(bytes) => (200, json_type, bytes),
                 Err(error) => internal_json_error(&error.to_string()),

@@ -59,11 +59,21 @@ impl SearchEngine {
             ));
         }
         let total_queries = expansion.queries.len();
-        let per_query_target = request
-            .per_query_limit
-            .unwrap_or_else(|| request.limit.saturating_mul(2).clamp(10, 100));
-        // 每页最多 30 条（GitHub Search API 默认页大小），目标较大时再分页。
-        let per_page = per_query_target.min(30) as u8;
+        let per_query_target = request.per_query_limit.unwrap_or_else(|| {
+            if request.board_pairs {
+                100
+            } else {
+                request.limit.saturating_mul(2).clamp(10, 100)
+            }
+        });
+        // 板卡模式一次尽量取满一页，给后续文件树核对留出请求预算。
+        let per_page = per_query_target.min(if request.board_pairs { 100 } else { 30 }) as u8;
+        let budget = self.request_budget.unwrap_or(usize::MAX);
+        let search_budget = if request.board_pairs {
+            budget.saturating_sub(1).max(1)
+        } else {
+            budget
+        };
         let mut candidates: HashMap<u64, Candidate> = HashMap::new();
         let mut failures = Vec::new();
         let mut errors = Vec::new();
@@ -79,10 +89,7 @@ impl SearchEngine {
             let mut page_number = 1u32;
             let mut query_succeeded = false;
             loop {
-                if self
-                    .request_budget
-                    .is_some_and(|budget| api_calls >= budget)
-                {
+                if api_calls >= search_budget {
                     budget_exhausted = true;
                     break 'queries;
                 }
@@ -159,7 +166,7 @@ impl SearchEngine {
         if budget_exhausted {
             if let Some(budget) = self.request_budget {
                 warnings.push(format!(
-                    "已达到本次搜索的请求预算上限（{budget} 次 API 请求），主动停止剩余请求以防限流"
+                    "本次预算 {budget} 次 API 请求，已停止剩余扩展查询以防限流"
                 ));
             }
         }
@@ -188,12 +195,109 @@ impl SearchEngine {
             &self.weights,
             Utc::now(),
         );
-        if request.deep_readme {
+        if request.board_pairs {
+            let mut verified = Vec::new();
+            let mut checked = 0;
+            let remaining = budget.saturating_sub(api_calls);
+            let reserve_readme = usize::from(request.deep_readme && remaining > 1);
+            let check_limit = (remaining - reserve_readme).min(50);
+            // 仅使用输入中明确指定的 EDA 格式，AI 扩写与 README 中提到的软件不作为约束。
+            let formats: Vec<_> = [
+                ("KiCad", &["kicad", "kicad_sch", "kicad_pcb"][..]),
+                ("Altium", &["altium", "schdoc", "pcbdoc", "ad工程"][..]),
+                ("EAGLE", &["eagle"][..]),
+            ]
+            .into_iter()
+            .filter_map(|(format, names)| {
+                let query = request.query.to_ascii_lowercase();
+                names
+                    .iter()
+                    .any(|s| crate::rank::text_matches_term(&query, s))
+                    .then_some(format)
+            })
+            .collect();
+            if !circuit_tripped {
+                for mut item in repositories.into_iter().take(check_limit) {
+                    let name = &item.repository.full_name;
+                    api_calls += 1;
+                    checked += 1;
+                    match self.provider.fetch_board_files(name).await {
+                        Ok(Some(mut files)) => {
+                            if files.truncated {
+                                provider_incomplete = true;
+                                warnings
+                                    .push(format!("{name} 的文件树被 GitHub 截断，仅核对可见路径"));
+                            }
+                            if !formats.is_empty() {
+                                files
+                                    .pairs
+                                    .retain(|pair| formats.contains(&pair.format.as_str()));
+                            }
+                            if files.pairs.is_empty() {
+                                continue;
+                            }
+                            item.match_reasons.insert(
+                                0,
+                                format!(
+                                    "默认分支同目录找到 {} 组原理图与 PCB 文件",
+                                    files.pairs.len()
+                                ),
+                            );
+                            item.board_pairs = files.pairs;
+                            verified.push(item);
+                            if verified.len() == request.limit {
+                                break;
+                            }
+                        }
+                        Ok(None) => {
+                            provider_incomplete = true;
+                            warnings.push(format!("无法获取 {name} 的文件树，已跳过"));
+                        }
+                        Err(err) => {
+                            failures.push(QueryFailure {
+                                query: format!("{name} 文件树"),
+                                code: err.code().to_owned(),
+                                message: err.to_string(),
+                            });
+                            if matches!(
+                                err,
+                                SearchError::RateLimited { .. } | SearchError::Authentication(_)
+                            ) {
+                                circuit_tripped = true;
+                                warnings
+                                    .push("文件树核对遇到限流或认证失败，已停止后续请求".into());
+                                break;
+                            }
+                        }
+                    }
+                }
+            }
+            if verified.len() < request.limit && checked < total_candidates {
+                budget_exhausted = true;
+                warnings
+                    .push("文件树核对受请求预算、单次 50 个上限或熔断限制，未检查全部候选".into());
+            }
+            warnings.push(format!("已请求核对 {checked}/{total_candidates} 个候选的文件树，只展示找到原理图和 PCB 路径的仓库。文件内容、版本对应和可制造性仍需复核。"));
+            repositories = verified;
+        }
+        if request.deep_readme && !circuit_tripped && !repositories.is_empty() {
+            let remaining = budget.saturating_sub(api_calls);
+            let desired = request
+                .readme_top_n
+                .unwrap_or(3)
+                .clamp(1, 8)
+                .min(repositories.len());
+            if remaining < desired {
+                budget_exhausted = true;
+                warnings.push(format!(
+                    "请求预算不足，README 精排最多检查 {remaining} 个仓库"
+                ));
+            }
             apply_readme_rerank(
                 &self.provider,
                 &mut repositories,
                 &expansion.intent,
-                &request,
+                desired.min(remaining),
                 &self.weights,
                 &mut warnings,
             )
@@ -292,18 +396,13 @@ async fn apply_readme_rerank(
     provider: &Arc<dyn GitHubProvider>,
     repositories: &mut [crate::RepositoryResult],
     intent: &crate::QueryIntent,
-    request: &SearchRequest,
+    n: usize,
     weights: &RankingWeights,
     warnings: &mut Vec<String>,
 ) {
-    if repositories.is_empty() {
+    if n == 0 {
         return;
     }
-    let n = request
-        .readme_top_n
-        .unwrap_or(3)
-        .clamp(1, 8)
-        .min(repositories.len());
 
     let mut core_terms: Vec<String> = Vec::new();
     for term in intent

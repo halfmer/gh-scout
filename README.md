@@ -11,6 +11,20 @@
 
 ---
 
+## 搜 FPGA 加速卡、原理图和 PCB
+
+在网页的“智能搜索”中点 **FPGA 加速卡 · 原理图 + PCB**，会自动勾选源文件核对。也可以展开 **离线板卡资料库**，筛选型号、接口、仓库和设计软件，导出 JSON。查看 [板卡资料指南](board-references/README.md) 或 [完整目录](board-references/catalog.json)。
+
+```bash
+cargo run --release --locked -- --gui
+cargo run --release --locked -- "FPGA 加速卡 PCB 原理图和画板" --board-pairs --json
+cargo run --release --locked -- "FPGA accelerator card schematic and PCB layout" --board-pairs
+```
+
+中文和英文的板卡查询会组合器件、板型和设计资料，还会检索中文 README。PCIe 仅作为加速卡的补充方向。如果只想看未核对的候选（包括 PDF、压缩包和外部资料），去掉 `--board-pairs`。MCP 和网页 API 使用 `board_pairs: true`，匹配成功的仓库会附带 `board_pairs` 文件链接数组。
+
+严格模式按初排顺序读取默认分支的 Git Trees，校验同目录、同名设计文件，并支持单一 Altium 工程的多页图纸。单棵树最多 8 MiB。每个搜索词默认取一页，最多 100 条。每个待核对仓库占用一次 Core 查询，复用内存缓存、节流和熔断。默认单次预算为 12 次，生成 6 组查询后通常还能核对 6 个候选。单轮最多核对 50 个，预算、截断、认证或限流影响结果时请查看 `partial` 和 `warnings`。文件存在无法证明已布通、已打样或可自由复制。
+
 ## 一、核心功能与工作原理
 
 ### 1. 查询理解与精准关键词适配
@@ -283,6 +297,7 @@ gh-scout "本地运行的大语言模型推理" --json > result.json 2> diagnost
 | `--include-forks` | 包含 Fork 仓库（默认 `fork:false`，包含后评分仍有降权） |
 | `--include-archived` | 包含已归档仓库（默认 `archived:false`，包含后评分仍有降权） |
 | `--max-queries <数量>` | 扩展查询组数，3～8，默认取配置的 6 |
+| `--board-pairs` | 只返回找到成对原理图和 PCB 文件的仓库，默认关闭。与扩展查询及 README 共用请求预算 |
 | `--deep-readme` | 开启 README 正文精排（对初排前 N 名拉取真实 README，走 Core API 配额，默认关闭） |
 | `--readme-top <数量>` | README 精排候选数，1～8（默认 3；单独给出本参数会自动开启 README 精排） |
 | `--strict-language` | 强制把自然语言推断的编程语言当作硬过滤（与 `--no-strict-language` 互斥） |

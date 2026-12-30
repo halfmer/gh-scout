@@ -57,14 +57,15 @@ struct GovernorState {
     last_sweep: Option<Instant>,
 }
 
-type ReadmeCache = Arc<Mutex<HashMap<String, (Instant, Option<String>)>>>;
+type CoreCache<T> = Mutex<HashMap<String, (Instant, Option<T>)>>;
 
 pub struct GovernedProvider {
     inner: Arc<dyn GitHubProvider>,
     settings: Arc<Mutex<GuardConfig>>,
     state: Arc<Mutex<GovernorState>>,
     /// README 小容量内存缓存（仅进程内），TTL 复用 cache_ttl_seconds。
-    readme_cache: ReadmeCache,
+    readme_cache: CoreCache<String>,
+    board_cache: CoreCache<crate::BoardFiles>,
     /// 是否具备使用磁盘持久化的能力（`new` 默认 false，仅 `with_persistent_cache` 为 true，
     /// 避免测试注入 mock 后误写用户真实缓存目录）。
     supports_disk: bool,
@@ -241,7 +242,8 @@ impl GovernedProvider {
                 disk_cache_hits: 0,
                 last_sweep: None,
             })),
-            readme_cache: Arc::new(Mutex::new(HashMap::new())),
+            readme_cache: CoreCache::default(),
+            board_cache: CoreCache::default(),
             supports_disk: false,
             disk_root: RwLock::new(None),
             setup_warning: Mutex::new(None),
@@ -268,7 +270,8 @@ impl GovernedProvider {
                 disk_cache_hits: 0,
                 last_sweep: None,
             })),
-            readme_cache: Arc::new(Mutex::new(HashMap::new())),
+            readme_cache: CoreCache::default(),
+            board_cache: CoreCache::default(),
             supports_disk: true,
             disk_root: RwLock::new(None),
             setup_warning: Mutex::new(None),
@@ -427,6 +430,10 @@ impl GovernedProvider {
             .cache
             .clear();
         self.readme_cache
+            .lock()
+            .unwrap_or_else(|e| e.into_inner())
+            .clear();
+        self.board_cache
             .lock()
             .unwrap_or_else(|e| e.into_inner())
             .clear();
@@ -713,21 +720,53 @@ impl GitHubProvider for GovernedProvider {
     }
 
     async fn fetch_readme_text(&self, full_name: &str) -> Result<Option<String>, SearchError> {
+        self.guarded_core(
+            full_name,
+            &self.readme_cache,
+            self.inner.fetch_readme_text(full_name),
+        )
+        .await
+    }
+
+    async fn fetch_board_files(
+        &self,
+        full_name: &str,
+    ) -> Result<Option<crate::BoardFiles>, SearchError> {
+        self.guarded_core(
+            full_name,
+            &self.board_cache,
+            self.inner.fetch_board_files(full_name),
+        )
+        .await
+    }
+}
+
+impl GovernedProvider {
+    async fn guarded_core<T: Clone>(
+        &self,
+        full_name: &str,
+        cache: &CoreCache<T>,
+        fetch: impl std::future::Future<Output = Result<Option<T>, SearchError>>,
+    ) -> Result<Option<T>, SearchError> {
         let ttl = self.cache_ttl();
         if !ttl.is_zero() {
-            let cache = self.readme_cache.lock().unwrap_or_else(|e| e.into_inner());
+            let cache = cache.lock().unwrap_or_else(|e| e.into_inner());
             if let Some((stored_at, value)) = cache.get(full_name) {
                 if stored_at.elapsed() < ttl {
+                    self.state
+                        .lock()
+                        .unwrap_or_else(|e| e.into_inner())
+                        .cache_hits += 1;
                     return Ok(value.clone());
                 }
             }
         }
         self.check_and_throttle().await?;
-        let result = self.inner.fetch_readme_text(full_name).await;
+        let result = fetch.await;
         match result {
             Ok(value) => {
                 if !ttl.is_zero() {
-                    let mut cache = self.readme_cache.lock().unwrap_or_else(|e| e.into_inner());
+                    let mut cache = cache.lock().unwrap_or_else(|e| e.into_inner());
                     if cache.len() >= 512 {
                         cache.clear();
                     }

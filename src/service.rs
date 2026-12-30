@@ -39,6 +39,7 @@ pub struct ServiceSearchInput {
     pub deep_readme: bool,
     /// README 精排候选数（1～8，默认 3）。
     pub readme_top_n: Option<usize>,
+    pub board_pairs: bool,
 }
 
 impl Default for ServiceSearchInput {
@@ -58,6 +59,7 @@ impl Default for ServiceSearchInput {
             request_budget: None,
             deep_readme: false,
             readme_top_n: None,
+            board_pairs: false,
         }
     }
 }
@@ -77,6 +79,7 @@ impl From<ServiceSearchInput> for SearchRequest {
             per_query_limit: input.per_query_limit,
             deep_readme: input.deep_readme,
             readme_top_n: input.readme_top_n,
+            board_pairs: input.board_pairs,
         }
     }
 }

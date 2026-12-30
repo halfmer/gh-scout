@@ -161,7 +161,8 @@ fn tools_list() -> Value {
                         "include_archived": { "type": "boolean", "default": false },
                         "max_queries": { "type": "integer", "minimum": 3, "maximum": 8, "description": "查询扩展组数，建议防限流设为 3-4" },
                         "deep_readme": { "type": "boolean", "default": false, "description": "是否对初排前几个候选读取 README 做真实正文精排（走 Core 配额，MCP 下最多考察 3 个，遇限流立即停）" },
-                        "readme_top_n": { "type": "integer", "minimum": 1, "maximum": 3, "description": "README 精排候选数（仅 MCP 模式，上限 3）" }
+                        "readme_top_n": { "type": "integer", "minimum": 1, "maximum": 3, "description": "README 精排候选数（仅 MCP 模式，上限 3）" },
+                        "board_pairs": { "type": "boolean", "default": false, "description": "只返回同目录有原理图和 PCB 源文件的板卡仓库。读取默认分支文件树，占用 Core 配额，与搜索共用请求预算。" }
                     },
                     "required": ["query"]
                 }

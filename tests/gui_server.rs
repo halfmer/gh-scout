@@ -85,6 +85,29 @@ async fn serves_frontend_and_guards_api_with_csrf_and_cache() {
     let html = index_resp.text().await.expect("html");
     assert!(html.contains("gh-scout"));
     assert!(html.contains("MCP 与 AI 限制"));
+    assert!(html.contains("boardPairsInput"));
+    let catalog: serde_json::Value = client
+        .get(format!("{base}/api/board-catalog"))
+        .send()
+        .await
+        .unwrap()
+        .json()
+        .await
+        .unwrap();
+    let repos = catalog["repositories"].as_array().unwrap();
+    assert!(!repos.is_empty());
+    for repo in repos {
+        let pairs = repo["board_pairs"].as_array().unwrap();
+        assert!(!pairs.is_empty());
+        for pair in pairs {
+            for field in ["schematic_url", "pcb_url"] {
+                assert!(pair[field]
+                    .as_str()
+                    .unwrap()
+                    .starts_with("https://github.com/"));
+            }
+        }
+    }
 
     assert_eq!(
         client

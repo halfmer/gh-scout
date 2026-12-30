@@ -26,6 +26,9 @@ pub struct SearchRequest {
     /// README 精排考察的初排候选数量（1～8，默认 3）。
     #[serde(default)]
     pub readme_top_n: Option<usize>,
+    /// 仅保留文件树中同时找到原理图和 PCB 设计文件的仓库。
+    #[serde(default)]
+    pub board_pairs: bool,
 }
 
 impl SearchRequest {
@@ -52,6 +55,7 @@ impl Default for SearchRequest {
             per_query_limit: None,
             deep_readme: false,
             readme_top_n: None,
+            board_pairs: false,
         }
     }
 }
@@ -63,6 +67,7 @@ pub enum TargetKind {
     Tool,
     Library,
     Driver,
+    Board,
     #[default]
     General,
 }
@@ -148,6 +153,9 @@ pub struct RepositoryResult {
     pub matched_queries: Vec<String>,
     /// 仅表示至少一个 in:readme 查询命中，不伪造 GitHub 未返回的 README 状态。
     pub readme_evidence: bool,
+    /// 仅核对默认分支文件路径，不承诺电气一致性或可制造性。
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub board_pairs: Vec<crate::BoardPair>,
     pub match_reasons: Vec<String>,
 }
 

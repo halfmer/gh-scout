@@ -24,6 +24,54 @@
       "domain": "digital hardware"
     },
     {
+      "triggers": ["加速卡", "加速板", "加速器板卡", "accelerator card", "accelerator cards", "acceleration card", "accelerator board", "accelerator-card", "acceleration-card", "accelerator-board"],
+      "english": ["accelerator card", "accelerator board"],
+      "aliases": ["acceleration card", "hardware accelerator"],
+      "topics": ["hardware-acceleration"],
+      "feature": "accelerator card"
+    },
+    {
+      "triggers": ["PCB", "电路板", "印制板", "线路板", "板卡资料", "板卡设计", "开发板", "printed circuit board", "FPGA board", "FPGA-board"],
+      "english": ["PCB", "circuit board"],
+      "aliases": ["board design"],
+      "topics": ["pcb", "open-hardware"],
+      "domain": "printed circuit board"
+    },
+    {
+      "triggers": ["原理图", "电路图", "schematic", "schematics", "SchDoc", "kicad_sch"],
+      "english": ["schematic", "schematics"],
+      "aliases": ["SchDoc", "kicad_sch"],
+      "feature": "schematic"
+    },
+    {
+      "triggers": ["画板", "画PCB", "画 PCB", "布板", "布线", "布局布线", "PCB布局", "PCB 布局", "PCB layout", "board layout", "PCB design", "PCB-layout", "PCB设计", "PCB 设计", "PcbDoc", "kicad_pcb"],
+      "english": ["PCB layout", "PCB design"],
+      "aliases": ["board layout", "PcbDoc", "kicad_pcb"],
+      "feature": "PCB layout"
+    },
+    {
+      "triggers": ["KiCad", "kicad_sch", "kicad_pcb"],
+      "english": ["KiCad"],
+      "topics": ["kicad"],
+      "feature": "KiCad"
+    },
+    {
+      "triggers": ["Altium", "SchDoc", "PcbDoc", "AD工程"],
+      "english": ["Altium", "Altium Designer"],
+      "topics": ["altium"],
+      "feature": "Altium"
+    },
+    {
+      "triggers": ["EAGLE CAD", "EAGLE PCB", "Autodesk EAGLE"],
+      "english": ["EAGLE"],
+      "feature": "EAGLE"
+    },
+    {
+      "triggers": ["EasyEDA", "立创EDA", "嘉立创EDA"],
+      "english": ["EasyEDA"],
+      "feature": "EasyEDA"
+    },
+    {
       "triggers": ["图像处理", "影像处理"],
       "english": ["image processing", "image pipeline"],
       "aliases": ["digital image processing", "image filtering"],

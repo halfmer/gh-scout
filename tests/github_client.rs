@@ -151,6 +151,49 @@ fn client(server: &MockServer, retries: usize) -> GitHubClient {
 }
 
 #[tokio::test]
+async fn file_tree_checks_regular_nonempty_files_and_shares_guard_cache() {
+    let server = MockServer::start().await;
+    Mock::given(method("GET"))
+        .and(path("/repos/acme/card/git/trees/HEAD"))
+        .and(wiremock::matchers::query_param("recursive", "1"))
+        .respond_with(ResponseTemplate::new(200).set_body_json(serde_json::json!({
+            "truncated":true, "tree":[
+                {"mode":"040000","path":"hw"},
+                {"mode":"100644","path":"hw/card.kicad_sch","size":12},
+                {"mode":"100644","path":"hw/card.kicad_pcb","size":34},
+                {"mode":"120000","path":"link.sch","size":8},
+                {"mode":"100644","path":"link.brd","size":10},
+                {"mode":"100644","path":"empty.sch","size":0},
+                {"mode":"100644","path":"empty.brd","size":11}
+            ]
+        })))
+        .expect(2)
+        .mount(&server)
+        .await;
+    let guard = gh_scout::GovernedProvider::new(
+        Arc::new(client(&server, 0)),
+        gh_scout::GuardConfig {
+            min_interval_ms: 0,
+            ..Default::default()
+        },
+    );
+    for _ in 0..2 {
+        let tree = guard.fetch_board_files("acme/card").await.unwrap().unwrap();
+        assert!(tree.truncated);
+        assert_eq!(tree.pairs.len(), 1);
+        assert!(tree.pairs[0].schematic_url.ends_with("/hw/card.kicad_sch"));
+    }
+    assert_eq!(guard.stats().cache_hits, 1);
+    guard.clear_cache();
+    assert!(guard
+        .fetch_board_files("acme/card")
+        .await
+        .unwrap()
+        .is_some());
+    assert!(guard.fetch_board_files("acme/..").await.is_err());
+}
+
+#[tokio::test]
 async fn readme_fetch_handles_raw_text_404_invalid_name_and_rate_limit() {
     let server = MockServer::start().await;
     Mock::given(method("GET"))

@@ -335,6 +335,7 @@ function resetFilters() {
   $("includeForks").checked = false;
   $("includeArchived").checked = false;
   $("strictLanguageInput").checked = true;
+  $("boardPairsInput").checked = false;
   if ($("deepReadmeInput")) $("deepReadmeInput").checked = false;
   if ($("readmeTopInput")) $("readmeTopInput").value = "3";
 }
@@ -358,6 +359,7 @@ async function runSearch() {
     topic: $("topicInput").value.trim() || null,
     include_forks: $("includeForks").checked,
     include_archived: $("includeArchived").checked,
+    board_pairs: $("boardPairsInput").checked,
     strict_language: $("strictLanguageInput").checked,
     max_queries: Number($("maxQueriesInput").value) || 6,
     deep_readme: deepReadme,
@@ -410,7 +412,7 @@ function renderErrorBanner(err) {
 function renderSearchResult(data, elapsed) {
   $("searchResultContainer").classList.remove("hidden");
   const intent = data.intent || {};
-  const targetMap = { tool: "工具/应用", library: "库/SDK", driver: "驱动/固件", general: "通用方案" };
+  const targetMap = { tool: "工具/应用", library: "库/SDK", driver: "驱动/固件", board: "板卡设计", general: "通用方案" };
   const chips = [];
   const usedAi = (data.warnings || []).some((w) => w.includes("已使用 AI 扩展"));
   $("expanderModeBadge").textContent = usedAi ? "AI + 离线扩展" : "离线词典扩展";
@@ -456,6 +458,63 @@ function reasonClass(reason) {
   return /降权|偏驱动|扣分|较少|滞后/.test(reason) ? "reason-item penalty" : "reason-item";
 }
 
+function boardLinks(repo) {
+  return (repo.board_pairs || []).map((pair, i) => {
+    const link = (url, label) => '<a class="ghost-btn small" target="_blank" rel="noopener noreferrer" href="' +
+      esc(safeRepoUrl(url)) + '">' + label + '</a>';
+    const path = decodeURIComponent(pair.pcb_url.split("/blob/HEAD/").pop());
+    const segments = Number.isInteger(pair.segments) ? " · " + pair.segments + " 个走线段" : "";
+    return '<div class="board-pair"><code>' + esc(path) + '</code><div class="repo-card-actions"><span>' +
+      esc(pair.format) + ' #' + (i + 1) + segments + '</span>' +
+      link(pair.schematic_url, "原理图") + link(pair.pcb_url, "PCB 布板") + '</div></div>';
+  }).join("");
+}
+
+async function loadBoardCatalog() {
+  if (!$("boardCatalog").open || state.catalog) return;
+  try {
+    const catalog = await api("/api/board-catalog");
+    state.catalog = catalog;
+    $("catalogNote").textContent = catalog.date + " · " + catalog.scope;
+    for (const group of new Set(catalog.repositories.map(r => r.group))) {
+      $("catalogGroup").add(new Option(group, group));
+    }
+    renderBoardCatalog();
+  } catch (err) {
+    $("catalogNote").textContent = err.message;
+  }
+}
+
+function renderBoardCatalog() {
+  if (!state.catalog) return;
+  const group = $("catalogGroup").value;
+  const format = $("catalogFormat").value;
+  const words = $("catalogFilter").value.trim().toLowerCase().split(/\s+/);
+  const rows = [];
+  let count = 0;
+  for (const repo of state.catalog.repositories) {
+    if (group && repo.group !== group) continue;
+    const pairs = repo.board_pairs.filter(pair => {
+      if (format && pair.format !== format) return false;
+      const text = [repo.group, repo.review, repo.description, repo.full_name, repo.license, pair.format,
+        decodeURIComponent(pair.pcb_url), decodeURIComponent(pair.schematic_url)].join(" ").toLowerCase();
+      return words.every(word => text.includes(word));
+    });
+    if (pairs.length) {
+      rows.push({ ...repo, board_pairs: pairs });
+      count += pairs.length;
+    }
+  }
+  $("catalogCount").textContent = rows.length + " 个仓库 · " + count + " 组文件";
+  $("catalogExport").disabled = !count;
+  $("catalogExport").onclick = () => downloadFile("board-references.json",
+    JSON.stringify({ ...state.catalog, repositories: rows }, null, 2), "application/json;charset=utf-8");
+  $("catalogTable").innerHTML = '<table class="data-table"><thead><tr><th>仓库 / 许可</th><th>分类与简介</th><th>同目录文件</th></tr></thead><tbody>' +
+    rows.map(r => '<tr><td><a target="_blank" rel="noopener noreferrer" href="' + esc(safeRepoUrl(r.html_url)) + '">' +
+      esc(r.full_name) + '</a><br>' + esc(r.license || "许可待查") + '</td><td>' + esc(r.group) + '<br>' +
+      esc(r.review || r.description) + '</td><td>' + boardLinks(r) + '</td></tr>').join("") + '</tbody></table>';
+}
+
 function renderRepoList() {
   if (!state.lastSearch) return;
   const list = state.lastSearch.data.repositories || [];
@@ -478,7 +537,7 @@ function renderRepoList() {
         return (
           "<tr><td>" + (i + 1) + "</td>" +
           '<td class="mono"><a href="' + esc(safeRepoUrl(r.html_url)) + '" target="_blank" rel="noopener noreferrer">' + esc(r.full_name) + "</a></td>" +
-          '<td class="col-desc">' + esc(r.description || "-") + "</td>" +
+          '<td class="col-desc">' + esc(r.description || "-") + boardLinks(r) + "</td>" +
           "<td><strong>" + esc(formatNum(r.stars)) + "</strong></td>" +
           "<td>" + esc(r.language || "-") + "</td>" +
           "<td>" + esc(formatDate(pushed)) + "</td>" +
@@ -516,6 +575,7 @@ function renderRepoList() {
           '<p class="repo-desc">' + esc(r.description || "（该仓库未填写描述）") + "</p>" +
           '<div class="repo-meta"><span>⭐ ' + esc(formatNum(r.stars)) + "</span><span>Fork " + esc(formatNum(r.forks)) + "</span><span>语言 " + esc(r.language || "未知") + "</span><span>推送 " + esc(formatDate(pushed)) + "</span><span>License " + esc(r.license || "无") + "</span></div>" +
           (topics ? '<div class="repo-topics">' + topics + "</div>" : "") +
+          boardLinks(r) +
           '<div class="reason-list">' + reasons + "</div>" +
           '<div class="repo-card-actions"><a class="ghost-btn small" style="text-decoration:none" href="' + esc(safeRepoUrl(r.html_url)) + '" target="_blank" rel="noopener noreferrer">在 GitHub 查看 ↗</a></div>' +
           "</div>"
@@ -552,6 +612,13 @@ function copySearchMarkdown() {
       (r.language || "-") + " | " + (r.license || "-") + " | " + reasons + " |"
     );
   });
+  for (const repo of data.repositories || []) {
+    if (!repo.board_pairs?.length) continue;
+    lines.push("", "### " + repo.full_name);
+    repo.board_pairs.forEach((pair, i) => {
+      lines.push("- " + pair.format + " #" + (i + 1) + " [原理图](<" + safeRepoUrl(pair.schematic_url) + ">) · [PCB](<" + safeRepoUrl(pair.pcb_url) + ">)");
+    });
+  }
   copyText(lines.join("\n"), "已复制 Markdown 搜索清单");
 }
 
@@ -751,6 +818,10 @@ function bindEvents() {
     }
   });
   $("resetFiltersBtn").addEventListener("click", resetFilters);
+  $("boardCatalog").addEventListener("toggle", loadBoardCatalog);
+  for (const id of ["catalogFilter", "catalogGroup", "catalogFormat"]) {
+    $(id).addEventListener("input", renderBoardCatalog);
+  }
   $("maxQueriesInput").addEventListener("input", (e) => {
     $("maxQueriesHint").textContent = e.target.value + " 组";
   });
@@ -758,6 +829,8 @@ function bindEvents() {
     const btn = e.target.closest("[data-preset]");
     if (!btn) return;
     let text = btn.dataset.preset;
+    $("boardPairsInput").checked = btn.dataset.pairs === "true";
+    if ($("boardPairsInput").checked) $("languageInput").value = "";
     if (text.includes("--language rust")) {
       text = text.replace("--language rust", "").trim();
       $("languageInput").value = "Rust";

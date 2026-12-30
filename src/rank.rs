@@ -257,13 +257,7 @@ fn rank_candidate(
         reasons.push("仓库为 Fork（评分降权）".to_owned());
     }
 
-    apply_target_type_score(
-        &repository,
-        intent.target_kind,
-        weights,
-        &mut score,
-        &mut reasons,
-    );
+    apply_target_type_score(&repository, intent, weights, &mut score, &mut reasons);
     apply_domain_coherence(
         &repository,
         &request_query_hint(intent),
@@ -311,6 +305,7 @@ fn rank_candidate(
     let total = score.total;
     RepositoryResult {
         repository,
+        board_pairs: vec![],
         score: total,
         score_breakdown: score,
         matched_queries: candidate
@@ -436,11 +431,12 @@ fn apply_domain_coherence(
 
 fn apply_target_type_score(
     repository: &Repository,
-    target_kind: TargetKind,
+    intent: &QueryIntent,
     weights: &RankingWeights,
     score: &mut ScoreBreakdown,
     reasons: &mut Vec<String>,
 ) {
+    let target_kind = intent.target_kind;
     if target_kind == TargetKind::General {
         return;
     }
@@ -473,6 +469,99 @@ fn apply_target_type_score(
     let library_signals = signal_matches(&haystack, &["library", "crate", "sdk", "bindings"]);
 
     match target_kind {
+        TargetKind::Board => {
+            let identity = format!(
+                "{} {}",
+                repository
+                    .full_name
+                    .split('/')
+                    .next_back()
+                    .unwrap_or_default(),
+                repository.description.as_deref().unwrap_or_default(),
+            )
+            .to_lowercase();
+            let text = format!(
+                "{identity} {} {}",
+                repository.topics.join(" "),
+                repository.language.as_deref().unwrap_or_default(),
+            )
+            .to_lowercase();
+            let matches = |terms: &[&str]| terms.iter().any(|t| text_matches_term(&text, t));
+            let schematic = matches(&["schematic", "schematics", "原理图", "电路图", "schdoc"]);
+            let layout = matches(&["pcb", "layout", "pcbdoc", "布板", "布线", "电路板"]);
+            let eda = matches(&["kicad", "altium", "easyeda", "eagle", "立创eda"]);
+            let board = matches(&[
+                "board",
+                "devboard",
+                "card",
+                "开发板",
+                "板卡",
+                "加速卡",
+                "加速板",
+            ]);
+            let card = ["accelerator", "acceleration card", "加速卡", "加速板"]
+                .iter()
+                .any(|t| text_matches_term(&identity, t));
+            let pcie = matches(&["pcie", "pci e", "pci express", "m.2"]);
+            let fpga = matches(&[
+                "fpga",
+                "artix",
+                "kintex",
+                "zynq",
+                "ecp5",
+                "spartan",
+                "cyclone",
+                "ice40",
+                "gowin",
+                "现场可编程门阵列",
+            ]);
+            let mut signals = Vec::new();
+            if schematic {
+                signals.push("原理图");
+            }
+            if layout {
+                signals.push("PCB/布局");
+            }
+            if eda {
+                signals.push("EDA 格式");
+            }
+            if board {
+                signals.push("板卡");
+            }
+            if !signals.is_empty() {
+                score.target_type += weights.target_type_match * (signals.len().min(2) as f64);
+                reasons.push(format!("板卡元数据线索（{}）", signals.join("、")));
+            }
+            if intent.features.iter().any(|s| s == "accelerator card") {
+                if card {
+                    score.target_type += weights.target_type_match * 2.0;
+                    reasons.push("名称或描述含加速器相关关键词".into());
+                }
+                if pcie {
+                    score.target_type += weights.target_type_match;
+                    reasons.push("含 PCIe 或 M.2 接口线索".into());
+                }
+                if !card && !pcie {
+                    score.penalties -= weights.target_type_mismatch_penalty;
+                    reasons.push("缺少加速卡或 PCIe 接口线索，已降权".into());
+                }
+                if matches(&["adapter", "adaptor", "breakout", "转接板", "转接卡"]) && !card {
+                    score.penalties -= weights.target_type_mismatch_penalty;
+                    reasons.push("偏接口转接板，已降权".into());
+                }
+            }
+            if intent.english_terms.iter().any(|t| t == "FPGA") && !fpga {
+                score.penalties -= weights.domain_conflict_penalty;
+                reasons.push("元数据缺少 FPGA 器件线索，已降权".into());
+            }
+            if matches(&["awesome", "roadmap", "tutorial", "资料汇总", "教程"])
+                || (!(schematic || layout || eda)
+                    && matches(&["driver", "sdk", "firmware", "rtl", "驱动", "固件"]))
+            {
+                score.penalties -= weights.domain_conflict_penalty;
+                reasons.push("偏清单、教程或逻辑与软件实现，已降权".into());
+            }
+        }
         TargetKind::Tool => {
             if !tool_signals.is_empty() {
                 score.target_type += weights.target_type_match;

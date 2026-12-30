@@ -85,6 +85,7 @@
               </div>
               <div class="preset-row" id="presetRow">
                 <span class="preset-label">快速示例：</span>
+                <button class="chip" data-preset="FPGA 加速卡 PCB 原理图和画板" data-pairs="true">FPGA 加速卡 · 原理图 + PCB</button>
                 <button class="chip" data-preset="找一个 Rust 编写的串口调试工具">Rust 串口调试工具</button>
                 <button class="chip" data-preset="FPGA 图像处理开源方案">FPGA 图像处理</button>
                 <button class="chip" data-preset="本地运行的大语言模型推理 --language rust">本地大模型推理 (Rust)</button>
@@ -92,6 +93,20 @@
                 <button class="chip" data-preset="RISC-V 仿真器">RISC-V 仿真器</button>
                 <button class="chip" data-preset="轻量级嵌入式实时操作系统">嵌入式实时操作系统</button>
               </div>
+              <details id="boardCatalog">
+                <summary>离线板卡资料库 · FPGA 加速卡、开发板与接口板</summary>
+                <p class="field-tip" id="catalogNote">查看已收集的原理图与 PCB 链接，筛选不消耗 GitHub 配额。</p>
+                <div class="preset-row">
+                  <select id="catalogGroup" aria-label="板卡类别"><option value="">全部类别</option></select>
+                  <select id="catalogFormat" aria-label="设计软件">
+                    <option value="">全部格式</option><option>KiCad</option><option>Altium</option><option>EAGLE</option>
+                  </select>
+                  <input id="catalogFilter" type="search" aria-label="筛选板卡资料" placeholder="型号、接口或仓库名">
+                  <button class="ghost-btn small" id="catalogExport">导出筛选结果 JSON</button>
+                </div>
+                <p id="catalogCount" class="field-tip" aria-live="polite"></p>
+                <div class="table-wrap" id="catalogTable"></div>
+              </details>
             </div>
           </div>
 
@@ -144,6 +159,8 @@
               <div class="form-group checkbox-group">
                 <label><input type="checkbox" id="includeForks"> 包含 Fork 仓库</label>
                 <label><input type="checkbox" id="includeArchived"> 包含已归档仓库</label>
+                <label><input type="checkbox" id="boardPairsInput"> 只看原理图和 PCB 源文件齐全的仓库</label>
+                <div class="field-tip">核对同目录的 KiCad、Altium 或 EAGLE 文件名。每个候选消耗一次 Core 请求，与搜索共用预算。未检查走线与电气规则。</div>
                 <label title="开启时：显式指定语言一定硬过滤；自然语言推断的语言仅在“严格语言过滤”开启时才硬过滤">
                   <input type="checkbox" id="strictLanguageInput"> 严格按推断语言过滤
                 </label>
